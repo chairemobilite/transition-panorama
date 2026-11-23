@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import { config } from '../../../config/config';
+
 import GeocoderColumn from './geocoder-column';
 
 const GeocoderComparison = () => {
