@@ -1,14 +1,30 @@
 import { useState } from 'react';
 
+import type { GeocoderConfig } from '../../../config/config';
+import { usePlaceLookupQuery } from '../api/place-lookup';
 import type { SearchResult } from '../utils/raw-results';
 
+import LookupResult from './lookup-result';
+
 interface SearchResultItemProps {
+    geocoderConfig: GeocoderConfig;
     result: SearchResult;
+    language: string;
 }
 
 const SearchResultItem = (props: SearchResultItemProps) => {
-    const { result } = props;
+    const { geocoderConfig, result, language } = props;
     const [isRawShown, setIsRawShown] = useState(false);
+    const [isLookupAsked, setIsLookupAsked] = useState(false);
+    const lookup =
+        isLookupAsked && result.place
+            ? { id: result.place.id, language: language || undefined }
+            : null;
+    const {
+        data: lookupResult,
+        error: lookupError,
+        isFetching: isLookingUp,
+    } = usePlaceLookupQuery(geocoderConfig, lookup);
 
     return (
         <li>
@@ -30,6 +46,29 @@ const SearchResultItem = (props: SearchResultItemProps) => {
                 <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">
                     {result.raws.length} raw results
                 </span>
+            ) : null}
+            {result.place ? (
+                <button
+                    type="button"
+                    disabled={isLookingUp}
+                    onClick={() => {
+                        setIsLookupAsked(true);
+                    }}
+                    className="ml-2 cursor-pointer rounded border border-gray-300 px-1.5 text-xs text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                >
+                    Look up
+                </button>
+            ) : null}
+            {lookupError ? (
+                <p className="ml-7 text-sm text-red-700">
+                    {lookupError.message}
+                </p>
+            ) : null}
+            {result.place && lookupResult ? (
+                <LookupResult
+                    searchedPlace={result.place}
+                    lookupResult={lookupResult}
+                />
             ) : null}
             {isRawShown ? (
                 <div className="flex flex-col gap-1">

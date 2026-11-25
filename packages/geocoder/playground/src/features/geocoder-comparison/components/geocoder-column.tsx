@@ -45,7 +45,9 @@ const GeocoderColumn = (props: GeocoderColumnProps) => {
                     {data?.results.map((result, index) => (
                         <SearchResultItem
                             key={`${index}-${result.place?.id ?? 'skipped'}`}
+                            geocoderConfig={geocoderConfig}
                             result={result}
+                            language={throttledLanguage}
                         />
                     ))}
                     {data?.placesWithoutRaw.map((place, index) => (
