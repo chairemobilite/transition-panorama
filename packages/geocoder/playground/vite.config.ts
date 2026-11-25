@@ -24,6 +24,12 @@ const ConfigSchema = z.object({
             throttleMs: z.number().int().positive().default(300),
         }),
     ),
+    defaultFocus: z
+        .object({
+            lng: z.number().min(-180).max(180),
+            lat: z.number().min(-90).max(90),
+        })
+        .optional(),
     userAgent: z.string().min(1),
 });
 
@@ -101,7 +107,12 @@ export default defineConfig(() => {
     const config = readConfig();
     return {
         plugins: [react(), tailwindcss(), restartOnConfigChange()],
-        define: { __CONFIG__: { geocoders: createGeocoderConfigs(config) } },
+        define: {
+            __CONFIG__: {
+                geocoders: createGeocoderConfigs(config),
+                defaultFocus: config.defaultFocus ?? null,
+            },
+        },
         server: { proxy: createProxy(config) },
     };
 });

@@ -10,5 +10,9 @@ geocoders:
       url: https://nominatim.openstreetmap.org
       # At most 1 request per second: https://operations.osmfoundation.org/policies/nominatim/
       throttleMs: 1500
+# Places closer to it come first. Optional.
+defaultFocus:
+    lng: -73.5673
+    lat: 45.5017
 # Identifies you to the public APIs
 userAgent: geocoder-playground (your@email)

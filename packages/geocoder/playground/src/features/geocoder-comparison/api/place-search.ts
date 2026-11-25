@@ -1,7 +1,7 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
 import { createGeocoder, type PlaceSearch } from '../../../../../src';
-import type { GeocoderConfig } from '../../../config/config';
+import { config, type GeocoderConfig } from '../../../config/config';
 import {
     matchPlaces,
     rawGroupFinders,
@@ -45,6 +45,7 @@ export const createPlaceSearchQueryOptions = (
             ? () =>
                   fetchPlaceSearch(geocoderConfig, {
                       text: trimmedText,
+                      focus: config.defaultFocus ?? undefined,
                       language: trimmedLanguage,
                   })
             : skipToken,
