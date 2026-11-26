@@ -12,6 +12,10 @@ export interface GeocoderConfig {
 declare const __CONFIG__: {
     geocoders: GeocoderConfig[];
     defaultFocus: Utils.LngLat | null;
+    map: {
+        style: string;
+        defaultCamera: Utils.MapCamera;
+    };
 };
 
 export const config = __CONFIG__;

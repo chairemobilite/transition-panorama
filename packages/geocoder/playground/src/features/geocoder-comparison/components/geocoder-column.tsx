@@ -1,4 +1,5 @@
 import { useDebounce } from 'use-debounce';
+import type * as Utils from 'utils';
 
 import type { GeocoderConfig } from '../../../config/config';
 import { usePlaceSearchQuery } from '../api/place-search';
@@ -9,10 +10,11 @@ interface GeocoderColumnProps {
     geocoderConfig: GeocoderConfig;
     text: string;
     language: string;
+    focus: Utils.LngLat | undefined;
 }
 
 const GeocoderColumn = (props: GeocoderColumnProps) => {
-    const { geocoderConfig, text, language } = props;
+    const { geocoderConfig, text, language, focus } = props;
     const throttleOptions = {
         leading: true,
         maxWait: geocoderConfig.throttleMs,
@@ -27,10 +29,16 @@ const GeocoderColumn = (props: GeocoderColumnProps) => {
         geocoderConfig.throttleMs,
         throttleOptions,
     );
+    const [throttledFocus] = useDebounce(
+        focus,
+        geocoderConfig.throttleMs,
+        throttleOptions,
+    );
     const { data, error, isFetching } = usePlaceSearchQuery(
         geocoderConfig,
         throttledText,
         throttledLanguage,
+        throttledFocus,
     );
 
     return (

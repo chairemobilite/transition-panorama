@@ -15,6 +15,18 @@ const configFileName = 'config.yaml';
 
 const configPath = fileURLToPath(new URL(configFileName, import.meta.url));
 
+// Like utils' schemas, which Vite can't load here: it leaves packages to Node,
+// which can't run their TypeScript source
+const LngLatSchema = z.object({
+    lng: z.number().min(-180).max(180),
+    lat: z.number().min(-90).max(90),
+});
+
+const MapCameraSchema = z.object({
+    center: LngLatSchema,
+    zoom: z.number().min(0).max(24),
+});
+
 const ConfigSchema = z.object({
     geocoders: z.array(
         z.object({
@@ -24,12 +36,18 @@ const ConfigSchema = z.object({
             throttleMs: z.number().int().positive().default(300),
         }),
     ),
-    defaultFocus: z
+    defaultFocus: LngLatSchema.optional(),
+    map: z
         .object({
-            lng: z.number().min(-180).max(180),
-            lat: z.number().min(-90).max(90),
+            style: z
+                .url()
+                .default('https://tiles.openfreemap.org/styles/positron'),
+            defaultCamera: MapCameraSchema.default({
+                center: { lng: 0, lat: 20 },
+                zoom: 1,
+            }),
         })
-        .optional(),
+        .prefault({}),
     userAgent: z.string().min(1),
 });
 
@@ -111,6 +129,7 @@ export default defineConfig(() => {
             __CONFIG__: {
                 geocoders: createGeocoderConfigs(config),
                 defaultFocus: config.defaultFocus ?? null,
+                map: config.map,
             },
         },
         server: { proxy: createProxy(config) },

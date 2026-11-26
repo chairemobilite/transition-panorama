@@ -14,5 +14,13 @@ geocoders:
 defaultFocus:
     lng: -73.5673
     lat: 45.5017
+# Where the map starts. Optional.
+map:
+    style: https://tiles.openfreemap.org/styles/positron
+    defaultCamera:
+        center:
+            lng: -73.5673
+            lat: 45.5017
+        zoom: 10
 # Identifies you to the public APIs
 userAgent: geocoder-playground (your@email)

@@ -1,7 +1,8 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import type * as Utils from 'utils';
 
 import { createGeocoder, type PlaceSearch } from '../../../../../src';
-import { config, type GeocoderConfig } from '../../../config/config';
+import type { GeocoderConfig } from '../../../config/config';
 import {
     matchPlaces,
     rawGroupFinders,
@@ -31,6 +32,7 @@ export const createPlaceSearchQueryOptions = (
     geocoderConfig: GeocoderConfig,
     text: string,
     language: string,
+    focus: Utils.LngLat | undefined,
 ) => {
     const trimmedText = text.trim();
     const trimmedLanguage = language.trim() || undefined;
@@ -40,12 +42,13 @@ export const createPlaceSearchQueryOptions = (
             geocoderConfig.url,
             trimmedText,
             trimmedLanguage,
+            focus,
         ],
         queryFn: trimmedText
             ? () =>
                   fetchPlaceSearch(geocoderConfig, {
                       text: trimmedText,
-                      focus: config.defaultFocus ?? undefined,
+                      focus,
                       language: trimmedLanguage,
                   })
             : skipToken,
@@ -62,8 +65,9 @@ export const usePlaceSearchQuery = (
     geocoderConfig: GeocoderConfig,
     text: string,
     language: string,
+    focus: Utils.LngLat | undefined,
 ) => {
     return useQuery(
-        createPlaceSearchQueryOptions(geocoderConfig, text, language),
+        createPlaceSearchQueryOptions(geocoderConfig, text, language, focus),
     );
 };
