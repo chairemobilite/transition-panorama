@@ -2,11 +2,14 @@ import { useState } from 'react';
 import * as Utils from 'utils';
 
 import { config } from '../../../config/config';
+import { getGeocoderColor } from '../utils/geocoder-colors';
+import type { SearchResult } from '../utils/raw-results';
 
 import FocusField from './focus-field';
 import FocusMarker from './focus-marker';
 import GeocoderColumn from './geocoder-column';
 import MapPanel from './map-panel';
+import ResultMarkers from './result-markers';
 
 const GeocoderComparison = () => {
     const [text, setText] = useState('');
@@ -14,6 +17,16 @@ const GeocoderComparison = () => {
     const [lastValidLanguage, setLastValidLanguage] = useState('');
     const isLanguageValid = languageText.trim() === lastValidLanguage;
     const [focus, setFocus] = useState(config.defaultFocus ?? undefined);
+    const [resultsByGeocoderUrl, setResultsByGeocoderUrl] = useState<
+        Record<string, SearchResult[]>
+    >({});
+    const updateResults = (geocoderUrl: string, results: SearchResult[]) => {
+        setResultsByGeocoderUrl((previous) => {
+            return previous[geocoderUrl] === results
+                ? previous
+                : { ...previous, [geocoderUrl]: results };
+        });
+    };
 
     return (
         <main className="flex flex-col gap-4 p-4">
@@ -22,6 +35,13 @@ const GeocoderComparison = () => {
                 initialCamera={config.map.defaultCamera}
                 onMapClick={setFocus}
             >
+                {config.geocoders.map((geocoderConfig, geocoderIndex) => (
+                    <ResultMarkers
+                        key={geocoderConfig.url}
+                        results={resultsByGeocoderUrl[geocoderConfig.url] ?? []}
+                        color={getGeocoderColor(geocoderIndex)}
+                    />
+                ))}
                 {focus ? <FocusMarker position={focus} /> : null}
             </MapPanel>
             <div className="flex gap-2">
@@ -62,13 +82,15 @@ const GeocoderComparison = () => {
                 />
             </div>
             <div className="flex gap-4">
-                {config.geocoders.map((geocoderConfig) => (
+                {config.geocoders.map((geocoderConfig, geocoderIndex) => (
                     <GeocoderColumn
                         key={geocoderConfig.url}
                         geocoderConfig={geocoderConfig}
                         text={text}
                         language={lastValidLanguage}
                         focus={focus}
+                        color={getGeocoderColor(geocoderIndex)}
+                        onResultsChange={updateResults}
                     />
                 ))}
             </div>
