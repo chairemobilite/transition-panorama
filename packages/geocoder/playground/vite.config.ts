@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import * as YAML from 'yaml';
 import { z } from 'zod';
@@ -124,7 +125,12 @@ const restartOnConfigChange = (): Plugin => ({
 export default defineConfig(() => {
     const config = readConfig();
     return {
-        plugins: [react(), tailwindcss(), restartOnConfigChange()],
+        plugins: [
+            react(),
+            babel({ presets: [reactCompilerPreset()] }),
+            tailwindcss(),
+            restartOnConfigChange(),
+        ],
         define: {
             __CONFIG__: {
                 geocoders: createGeocoderConfigs(config),
