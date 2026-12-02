@@ -4,14 +4,15 @@ import ResultMarker from './result-marker';
 
 interface ResultMarkersProps {
     results: SearchResult[];
+    hiddenPlaceIds: ReadonlySet<string>;
     color: string;
 }
 
 const ResultMarkers = (props: ResultMarkersProps) => {
-    const { results, color } = props;
+    const { results, hiddenPlaceIds, color } = props;
 
     return results.map((result, resultIndex) => {
-        if (!result.place) {
+        if (!result.place || hiddenPlaceIds.has(result.place.id)) {
             return null;
         }
         return (

@@ -20,6 +20,16 @@ const GeocoderComparison = () => {
     const [resultsByGeocoderUrl, setResultsByGeocoderUrl] = useState<
         Record<string, SearchResult[]>
     >({});
+    const [hiddenPlaceIdsByGeocoderUrl, setHiddenPlaceIdsByGeocoderUrl] =
+        useState<Record<string, ReadonlySet<string>>>({});
+    const updateHiddenPlaceIds = (
+        geocoderUrl: string,
+        hiddenPlaceIds: Set<string>,
+    ) => {
+        setHiddenPlaceIdsByGeocoderUrl((previous) => {
+            return { ...previous, [geocoderUrl]: hiddenPlaceIds };
+        });
+    };
     const updateResults = (geocoderUrl: string, results: SearchResult[]) => {
         setResultsByGeocoderUrl((previous) => {
             return previous[geocoderUrl] === results
@@ -39,6 +49,10 @@ const GeocoderComparison = () => {
                     <ResultMarkers
                         key={geocoderConfig.url}
                         results={resultsByGeocoderUrl[geocoderConfig.url] ?? []}
+                        hiddenPlaceIds={
+                            hiddenPlaceIdsByGeocoderUrl[geocoderConfig.url] ??
+                            new Set()
+                        }
                         color={getGeocoderColor(geocoderIndex)}
                     />
                 ))}
@@ -91,6 +105,11 @@ const GeocoderComparison = () => {
                         focus={focus}
                         color={getGeocoderColor(geocoderIndex)}
                         onResultsChange={updateResults}
+                        hiddenPlaceIds={
+                            hiddenPlaceIdsByGeocoderUrl[geocoderConfig.url] ??
+                            new Set()
+                        }
+                        onHiddenPlaceIdsChange={updateHiddenPlaceIds}
                     />
                 ))}
             </div>

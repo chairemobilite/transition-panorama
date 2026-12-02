@@ -10,10 +10,18 @@ interface SearchResultItemProps {
     geocoderConfig: GeocoderConfig;
     result: SearchResult;
     language: string;
+    isShownOnMap: boolean;
+    onShownOnMapChange: (isShown: boolean) => void;
 }
 
 const SearchResultItem = (props: SearchResultItemProps) => {
-    const { geocoderConfig, result, language } = props;
+    const {
+        geocoderConfig,
+        result,
+        language,
+        isShownOnMap,
+        onShownOnMapChange,
+    } = props;
     const [isRawShown, setIsRawShown] = useState(false);
     const [isLookupAsked, setIsLookupAsked] = useState(false);
     const lookup =
@@ -28,6 +36,17 @@ const SearchResultItem = (props: SearchResultItemProps) => {
 
     return (
         <li>
+            {result.place ? (
+                <input
+                    type="checkbox"
+                    aria-label="Show on the map"
+                    checked={isShownOnMap}
+                    onChange={(event) => {
+                        onShownOnMapChange(event.target.checked);
+                    }}
+                    className="mr-1 cursor-pointer align-middle"
+                />
+            ) : null}
             <button
                 type="button"
                 aria-expanded={isRawShown}

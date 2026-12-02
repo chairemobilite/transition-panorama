@@ -17,11 +17,24 @@ interface GeocoderColumnProps {
     focus: Utils.LngLat | undefined;
     color: string;
     onResultsChange: (geocoderUrl: string, results: SearchResult[]) => void;
+    hiddenPlaceIds: ReadonlySet<string>;
+    onHiddenPlaceIdsChange: (
+        geocoderUrl: string,
+        hiddenPlaceIds: Set<string>,
+    ) => void;
 }
 
 const GeocoderColumn = (props: GeocoderColumnProps) => {
-    const { geocoderConfig, text, language, focus, color, onResultsChange } =
-        props;
+    const {
+        geocoderConfig,
+        text,
+        language,
+        focus,
+        color,
+        onResultsChange,
+        hiddenPlaceIds,
+        onHiddenPlaceIdsChange,
+    } = props;
     const throttleOptions = {
         leading: true,
         maxWait: geocoderConfig.throttleMs,
@@ -51,10 +64,45 @@ const GeocoderColumn = (props: GeocoderColumnProps) => {
     useEffect(() => {
         onResultsChange(geocoderConfig.url, results ?? noResults);
     }, [onResultsChange, geocoderConfig.url, results]);
+    const placeIds = (results ?? noResults).flatMap((result) =>
+        result.place ? [result.place.id] : [],
+    );
+    const isAllShown = placeIds.every((id) => !hiddenPlaceIds.has(id));
+    const isNoneShown = placeIds.every((id) => hiddenPlaceIds.has(id));
+    const changeAllPlacesVisibility = (isShown: boolean) => {
+        onHiddenPlaceIdsChange(
+            geocoderConfig.url,
+            isShown ? new Set() : new Set(placeIds),
+        );
+    };
+    const changePlaceVisibility = (placeId: string, isShown: boolean) => {
+        const nextHiddenPlaceIds = new Set(hiddenPlaceIds);
+        if (isShown) {
+            nextHiddenPlaceIds.delete(placeId);
+        } else {
+            nextHiddenPlaceIds.add(placeId);
+        }
+        onHiddenPlaceIdsChange(geocoderConfig.url, nextHiddenPlaceIds);
+    };
 
     return (
         <section className="flex min-w-80 flex-1 flex-col gap-2">
             <h2 className="flex items-center gap-2 font-semibold">
+                <input
+                    type="checkbox"
+                    aria-label="Show all the results on the map"
+                    disabled={placeIds.length === 0}
+                    checked={placeIds.length > 0 && isAllShown}
+                    ref={(input) => {
+                        if (input) {
+                            input.indeterminate = !isAllShown && !isNoneShown;
+                        }
+                    }}
+                    onChange={() => {
+                        changeAllPlacesVisibility(!isAllShown);
+                    }}
+                    className="cursor-pointer"
+                />
                 <span
                     style={{ backgroundColor: color }}
                     className="size-3 rounded-full"
@@ -73,6 +121,18 @@ const GeocoderColumn = (props: GeocoderColumnProps) => {
                             geocoderConfig={geocoderConfig}
                             result={result}
                             language={throttledLanguage}
+                            isShownOnMap={
+                                !result.place ||
+                                !hiddenPlaceIds.has(result.place.id)
+                            }
+                            onShownOnMapChange={(isShown) => {
+                                if (result.place) {
+                                    changePlaceVisibility(
+                                        result.place.id,
+                                        isShown,
+                                    );
+                                }
+                            }}
                         />
                     ))}
                     {data?.placesWithoutRaw.map((place, index) => (
