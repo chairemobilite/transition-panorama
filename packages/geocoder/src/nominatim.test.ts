@@ -32,6 +32,15 @@ const createFeature = (properties: Record<string, unknown>) => {
 const feature = createFeature({ osm_type: 'way', osm_id: 3 });
 const place = { id: 'W3', label: 'Name, City', position };
 
+// A feature that isn't an OSM object, like a postcode, and the id of its place
+const nonOsmProperties = {
+    category: 'place',
+    type: 'postcode',
+    name: 'H2X 1Y4',
+};
+const nonOsmFeature = createFeature(nonOsmProperties);
+const nonOsmId = 'place=postcode/H2X 1Y4@1,2';
+
 const server = setupServer();
 
 beforeAll(() => {
@@ -118,8 +127,13 @@ describe('searchPlaces', () => {
         ]);
     });
 
-    // Like the postcodes, which can't be looked up
-    it('skips the features without a known OSM type and id', async () => {
+    it('identifies a feature that is no OSM object by its tag, name and position', async () => {
+        setUpFakeEndpoint('search', [nonOsmFeature]);
+        const [foundPlace] = await geocoder.searchPlaces({ text: 'text' });
+        expect(foundPlace?.id).toBe(nonOsmId);
+    });
+
+    it('skips the other features without a known OSM type and id', async () => {
         setUpFakeEndpoint('search', [
             createFeature({}),
             createFeature({ osm_type: 'other', osm_id: 4 }),
@@ -149,10 +163,41 @@ describe('lookUpPlace', () => {
         expect(await geocoder.lookUpPlace({ id: place.id })).toBe(null);
     });
 
-    it('returns null without a request when the id is no OSM reference', async () => {
-        const { searchParamsSpy } = setUpFakeEndpoint('lookup', []);
+    it('returns null without a request for an id it never makes', async () => {
+        const lookupSpies = setUpFakeEndpoint('lookup', []);
+        const searchSpies = setUpFakeEndpoint('search', []);
         expect(await geocoder.lookUpPlace({ id: 'W3x' })).toBe(null);
-        expect(searchParamsSpy).not.toHaveBeenCalled();
+        expect(lookupSpies.searchParamsSpy).not.toHaveBeenCalled();
+        expect(searchSpies.searchParamsSpy).not.toHaveBeenCalled();
+    });
+
+    describe('features that are no OSM objects', () => {
+        it('searches the name in a box around the position', async () => {
+            const { searchParamsSpy } = setUpFakeEndpoint('search', []);
+            await geocoder.lookUpPlace({ id: 'place=postcode/H2X 1Y4@10,20' });
+            expect(searchParamsSpy).toHaveBeenCalledWith({
+                q: 'H2X 1Y4',
+                viewbox: '9.99,19.99,10.01,20.01',
+                bounded: '1',
+                format: 'geojson',
+            });
+        });
+
+        it('finds the place with the id among the ones around', async () => {
+            setUpFakeEndpoint('search', [
+                createFeature({ ...nonOsmProperties, name: 'Other name' }),
+                nonOsmFeature,
+            ]);
+            const foundPlace = await geocoder.lookUpPlace({ id: nonOsmId });
+            expect(foundPlace?.id).toBe(nonOsmId);
+        });
+
+        it('returns null when no place around has the id', async () => {
+            setUpFakeEndpoint('search', [
+                createFeature({ ...nonOsmProperties, name: 'Other name' }),
+            ]);
+            expect(await geocoder.lookUpPlace({ id: nonOsmId })).toBe(null);
+        });
     });
 });
 

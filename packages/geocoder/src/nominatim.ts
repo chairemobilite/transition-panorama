@@ -26,6 +26,9 @@ export const FeatureSchema = z.object({
 
         osm_type: z.string().optional(),
         osm_id: z.number().optional(),
+        category: z.string().optional(),
+        type: z.string().optional(),
+        name: z.string().optional(),
         display_name: z.string(),
     }),
 });
@@ -44,7 +47,7 @@ const osmTypePrefixes: Record<string, string> = {
 };
 
 // The OSM reference that lookups take, e.g. "W115802108"
-export const createPlaceId = (feature: Feature) => {
+const createOsmRef = (feature: Feature) => {
     const { properties } = feature;
     if (properties.osm_type === undefined || properties.osm_id === undefined) {
         return null;
@@ -56,7 +59,54 @@ export const createPlaceId = (feature: Feature) => {
     return `${osmTypePrefix}${properties.osm_id}`;
 };
 
-const placeIdPattern = /^[NWR]\d+$/;
+// OSM objects: their OSM reference, for lookups
+// Others, like postcodes: their tag, name and position, for searches, e.g.
+// "place=postcode/H2X 1Y4@-73.5694385,45.5093547"
+export const createPlaceId = (feature: Feature) => {
+    const osmRef = createOsmRef(feature);
+    if (osmRef !== null) {
+        return osmRef;
+    }
+    const { geometry, properties } = feature;
+    const { category, type, name } = properties;
+    if (category === undefined || type === undefined || name === undefined) {
+        return null;
+    }
+    const [lng, lat] = geometry.coordinates;
+    return `${category}=${type}/${name}@${lng},${lat}`;
+};
+
+const osmRefPattern = /^[NWR]\d+$/;
+
+// What the id of a result that isn't an OSM object tells to find the place
+// again
+interface ParsedPlaceId {
+    name: string;
+    position: Utils.LngLat;
+}
+
+const tagPattern = /[^=/]+=[^/]+/;
+const positionPattern = /(?<lng>[^,@]+),(?<lat>[^,@]+)/;
+const placeIdPattern = new RegExp(
+    `^${tagPattern.source}/(?<name>.+)@${positionPattern.source}$`,
+);
+
+const parsePlaceId = (id: string): ParsedPlaceId | null => {
+    const groups = placeIdPattern.exec(id)?.groups;
+    if (!groups) {
+        return null;
+    }
+    const { name, lng, lat } = groups;
+    // Never, only for the types
+    if (name === undefined) {
+        return null;
+    }
+    const result = Utils.LngLatSchema.safeParse({
+        lng: Number(lng),
+        lat: Number(lat),
+    });
+    return result.success ? { name, position: result.data } : null;
+};
 
 const clamp = (value: number, min: number, max: number) => {
     return Math.min(Math.max(value, min), max);
@@ -84,6 +134,20 @@ const createSearchParams = (
         params.set('viewbox', createFocusBox(focus, focusBoxHalfSizeDegrees));
     }
     return params;
+};
+
+// Enough to find a place around its position, without others of the same name
+// elsewhere
+const nameSearchBoxHalfSizeDegrees = 0.01;
+
+const createNameSearchParams = (parsedPlaceId: ParsedPlaceId) => {
+    const { name, position } = parsedPlaceId;
+    return new URLSearchParams({
+        q: name,
+        viewbox: createFocusBox(position, nameSearchBoxHalfSizeDegrees),
+        bounded: '1',
+        format: 'geojson',
+    });
 };
 
 const createPlace = (feature: Feature): Place | null => {
@@ -131,15 +195,25 @@ export class NominatimGeocoder implements Geocoder {
 
     async lookUpPlace(lookup: PlaceLookup): Promise<Place | null> {
         const { id, language } = lookup;
-        if (!placeIdPattern.test(id)) {
+        if (osmRefPattern.test(id)) {
+            const [place] = await this.fetchPlaces(
+                'lookup',
+                new URLSearchParams({ osm_ids: id, format: 'geojson' }),
+                language,
+            );
+            return place ?? null;
+        }
+        const parsedId = parsePlaceId(id);
+        if (!parsedId) {
             return null;
         }
-        const [place] = await this.fetchPlaces(
-            'lookup',
-            new URLSearchParams({ osm_ids: id, format: 'geojson' }),
+        // Finds the place among the places with its name around its position
+        const places = await this.fetchPlaces(
+            'search',
+            createNameSearchParams(parsedId),
             language,
         );
-        return place ?? null;
+        return places.find((place) => place.id === id) ?? null;
     }
 
     private async fetchPlaces(
