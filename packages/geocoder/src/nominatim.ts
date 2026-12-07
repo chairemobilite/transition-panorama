@@ -1,6 +1,7 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
+import { parseFeatures } from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -34,10 +35,6 @@ export const FeatureSchema = z.object({
 });
 
 type Feature = z.infer<typeof FeatureSchema>;
-
-const FeatureCollectionSchema = z.object({
-    features: z.array(FeatureSchema),
-});
 
 // Results give the whole type, like "way", while lookups take its first letter
 const osmTypePrefixes: Record<string, string> = {
@@ -234,10 +231,7 @@ export class NominatimGeocoder implements Geocoder {
         }
         const data: unknown = await response.json();
         this.options.onResponse?.(data);
-        const { features } = Utils.parseUpstreamResponse(
-            FeatureCollectionSchema,
-            data,
-        );
+        const features = parseFeatures(FeatureSchema, data);
         return features.map(createPlace).filter((place) => place !== null);
     }
 }

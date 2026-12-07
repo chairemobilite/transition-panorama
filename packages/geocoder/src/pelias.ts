@@ -1,6 +1,7 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
+import { parseFeatures } from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -26,10 +27,6 @@ export const FeatureSchema = z.object({
 });
 
 type Feature = z.infer<typeof FeatureSchema>;
-
-const FeatureCollectionSchema = z.object({
-    features: z.array(FeatureSchema),
-});
 
 const createAutocompleteParams = (search: PlaceSearch) => {
     const { text, focus } = search;
@@ -103,10 +100,7 @@ export class PeliasGeocoder implements Geocoder {
         }
         const data: unknown = await response.json();
         this.options.onResponse?.(data);
-        const { features } = Utils.parseUpstreamResponse(
-            FeatureCollectionSchema,
-            data,
-        );
+        const features = parseFeatures(FeatureSchema, data);
         return features;
     }
 }

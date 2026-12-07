@@ -1,6 +1,7 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
+import { parseFeatures } from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -34,10 +35,6 @@ export const FeatureSchema = z.object({
 });
 
 type Feature = z.infer<typeof FeatureSchema>;
-
-const FeatureCollectionSchema = z.object({
-    features: z.array(FeatureSchema),
-});
 
 // Photon's reverse returns only the closest place by default. A few more, in
 // case another place with the same tag is at the same point
@@ -215,10 +212,7 @@ export class PhotonGeocoder implements Geocoder {
         }
         const data: unknown = await response.json();
         this.options.onResponse?.(data);
-        const { features } = Utils.parseUpstreamResponse(
-            FeatureCollectionSchema,
-            data,
-        );
+        const features = parseFeatures(FeatureSchema, data);
         return groupFeatures(features)
             .map((group) => {
                 const [firstFeature] = group;
