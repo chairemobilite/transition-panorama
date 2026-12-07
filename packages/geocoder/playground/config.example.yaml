@@ -5,6 +5,10 @@ geocoders:
     - name: Photon, public
       provider: photon
       url: https://photon.komoot.io
+      # Unchecked params for each path under the url. Optional.
+      params:
+          api:
+              limit: '10'
     - name: Nominatim, public
       provider: nominatim
       url: https://nominatim.openstreetmap.org

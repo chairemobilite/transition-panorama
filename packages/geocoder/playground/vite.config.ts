@@ -35,6 +35,10 @@ const ConfigSchema = z.object({
             provider: z.enum(geocoderProviderNames),
             url: z.url(),
             throttleMs: z.number().int().positive().default(300),
+            // Unchecked params for each path under the url
+            params: z
+                .record(z.string(), z.record(z.string(), z.string()))
+                .default({}),
         }),
     ),
     defaultFocus: LngLatSchema.optional(),
@@ -66,6 +70,20 @@ const readConfig = (): Config => {
 // The browser reaches each geocoder through the dev server, which avoids CORS
 const createProxyPath = (index: number) => `/geocoders/${index}`;
 
+// The params of the path, on top of the ones the geocoder sends
+const addParams = (
+    path: string,
+    paramsByPath: Record<string, Record<string, string>>,
+) => {
+    // The base only lets URL parse a path
+    const url = new URL(path, 'http://dummy');
+    const params = paramsByPath[url.pathname.replace(/^\//, '')] ?? {};
+    for (const [name, value] of Object.entries(params)) {
+        url.searchParams.set(name, value);
+    }
+    return `${url.pathname}${url.search}`;
+};
+
 const createProxy = (config: Config): Record<string, ProxyOptions> => {
     return Object.fromEntries(
         config.geocoders.map((geocoder, index) => {
@@ -75,7 +93,12 @@ const createProxy = (config: Config): Record<string, ProxyOptions> => {
                 {
                     target: geocoder.url,
                     changeOrigin: true,
-                    rewrite: (path) => path.slice(proxyPath.length),
+                    rewrite: (path) => {
+                        return addParams(
+                            path.slice(proxyPath.length),
+                            geocoder.params,
+                        );
+                    },
                     headers: { 'User-Agent': config.userAgent },
                     // The geocoders send the language in a header, not in the
                     // URL. Some services, like Photon's public instance, let
