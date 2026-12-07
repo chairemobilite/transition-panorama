@@ -1,7 +1,7 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import type * as Utils from 'utils';
 
-import { createGeocoder, type PlaceSearch } from '../../../../../src';
+import { createGeocoder, type PlaceSearch } from '../../../../../../src';
 import type { GeocoderConfig } from '../../../config/config';
 import {
     matchPlaces,

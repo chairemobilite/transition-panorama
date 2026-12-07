@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-import type { GeocoderProviderName, Place } from '../../../../../src';
-import * as Nominatim from '../../../../../src/nominatim';
-import * as Pelias from '../../../../../src/pelias';
-import * as Photon from '../../../../../src/photon';
-import type { PlaceGrouper } from '../../../../../src/place-groups';
+import type { GeocoderProviderName, Place } from '../../../../../../src';
+import * as Nominatim from '../../../../../../src/nominatim';
+import * as Pelias from '../../../../../../src/pelias';
+import * as Photon from '../../../../../../src/photon';
+import type { PlaceGrouper } from '../../../../../../src/place-groups';
 
 // The raw results the geocoder makes one place of
 export interface RawGroup {

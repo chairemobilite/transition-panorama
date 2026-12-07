@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { Place } from '../../../../../src';
+import type { Place } from '../../../../../../src';
 import type { LookupResult as LookupResultData } from '../api/place-lookup';
 import {
     createLookupOutcome,

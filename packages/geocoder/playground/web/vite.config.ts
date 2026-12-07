@@ -3,7 +3,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 
-import { type Config, configPath, readConfig } from './config';
+import { type Config, configPath, readConfig } from '../config';
+
 import type { GeocoderConfig } from './src/config/config';
 
 // The browser reaches each geocoder through the dev server, which avoids CORS

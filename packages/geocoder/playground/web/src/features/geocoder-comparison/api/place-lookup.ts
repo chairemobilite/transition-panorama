@@ -4,7 +4,7 @@ import {
     createGeocoder,
     type Place,
     type PlaceLookup,
-} from '../../../../../src';
+} from '../../../../../../src';
 import type { GeocoderConfig } from '../../../config/config';
 
 export interface LookupResult {

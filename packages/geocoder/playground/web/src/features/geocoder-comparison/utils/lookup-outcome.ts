@@ -1,4 +1,4 @@
-import type { Place } from '../../../../../src';
+import type { Place } from '../../../../../../src';
 
 export type LookupOutcome = 'notFound' | 'samePlace' | 'differentPlace';
 

@@ -1,6 +1,6 @@
 import type * as Utils from 'utils';
 
-import type { GeocoderProviderName } from '../../../src';
+import type { GeocoderProviderName } from '../../../../src';
 
 export interface GeocoderConfig {
     name: string;
