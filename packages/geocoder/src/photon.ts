@@ -19,19 +19,39 @@ export const FeatureSchema = z.object({
     geometry: z.object({
         coordinates: z.tuple([z.number(), z.number()]),
     }),
-    properties: z.object({
-        // Only the features we use
-        osm_type: z.string().optional(),
-        osm_id: z.number().optional(),
-        osm_key: z.string().optional(),
-        osm_value: z.string().optional(),
-        name: z.string().optional(),
-        housenumber: z.string().optional(),
-        street: z.string().optional(),
-        city: z.string().optional(),
-        state: z.string().optional(),
-        country: z.string().optional(),
-    }),
+    properties: z
+        .object({
+            // Only the features we use
+            osm_type: z.string().optional(),
+            osm_id: z.number().optional(),
+            osm_key: z.string(),
+            osm_value: z.string(),
+            name: z.string().optional(),
+            housenumber: z.string().optional(),
+            street: z.string().optional(),
+            city: z.string().optional(),
+            state: z.string().optional(),
+            country: z.string().optional(),
+        })
+        .transform((properties, context) => {
+            const { osm_type, osm_id, name } = properties;
+            // e.g. "W115802108"
+            const osmRef =
+                osm_type === undefined || osm_id === undefined
+                    ? null
+                    : `${osm_type}${osm_id}`;
+            // The postcodes Photon makes up have no OSM reference, but their
+            // name is their code
+            const ref = osmRef ?? name;
+            if (ref === undefined) {
+                context.addIssue({
+                    code: 'custom',
+                    message: 'Neither an OSM reference nor a name',
+                });
+                return z.NEVER;
+            }
+            return { ...properties, osmRef, ref };
+        }),
 });
 
 type Feature = z.infer<typeof FeatureSchema>;
@@ -78,27 +98,12 @@ const createLabel = (properties: Feature['properties']) => {
     return [...new Set(parts)].join(', ');
 };
 
-// e.g. "W115802108"
-const createOsmRef = (feature: Feature) => {
-    const { osm_type, osm_id } = feature.properties;
-    if (osm_type === undefined || osm_id === undefined) {
-        return null;
-    }
-    return `${osm_type}${osm_id}`;
-};
-
 // Photon can't look up a place by its OSM reference, so the id also holds the
 // tag and the position to find it with, e.g.
 // "amenity=cafe/N4349778993@-73.5707818,45.5092771"
 export const createPlaceId = (feature: Feature) => {
     const { geometry, properties } = feature;
-    const { osm_key, osm_value } = properties;
-    // The postcodes Photon makes up have no OSM reference, but their name is
-    // their code, e.g. "place=postcode/H2X 1Y4@-73.5694385,45.5093547"
-    const ref = createOsmRef(feature) ?? properties.name;
-    if (osm_key === undefined || osm_value === undefined || ref === undefined) {
-        return null;
-    }
+    const { osm_key, osm_value, ref } = properties;
     const [lng, lat] = geometry.coordinates;
     return `${osm_key}=${osm_value}/${ref}@${lng},${lat}`;
 };
@@ -128,14 +133,10 @@ const parsePlaceId = (id: string): ParsedPlaceId | null => {
         : null;
 };
 
-const createPlace = (feature: Feature): Place | null => {
+const createPlace = (feature: Feature): Place => {
     const { geometry, properties } = feature;
-    const id = createPlaceId(feature);
-    if (id === null) {
-        return null;
-    }
     return {
-        id,
+        id: createPlaceId(feature),
         label: createLabel(properties),
         position: {
             lng: geometry.coordinates[0],
@@ -156,7 +157,7 @@ export const groupFeatures = (features: Feature[]) => {
     const groups = new Map<string | Feature, FeatureGroup>();
     for (const feature of features) {
         // A feature without an OSM reference is alone in its group
-        const key = createOsmRef(feature) ?? feature;
+        const key = feature.properties.osmRef ?? feature;
         const group = groups.get(key);
         groups.set(key, group ? [...group, feature] : [feature]);
     }
@@ -213,11 +214,9 @@ export class PhotonGeocoder implements Geocoder {
         const data: unknown = await response.json();
         this.options.onResponse?.(data);
         const features = parseFeatures(FeatureSchema, data);
-        return groupFeatures(features)
-            .map((group) => {
-                const [firstFeature] = group;
-                return createPlace(firstFeature);
-            })
-            .filter((place) => place !== null);
+        return groupFeatures(features).map((group) => {
+            const [firstFeature] = group;
+            return createPlace(firstFeature);
+        });
     }
 }

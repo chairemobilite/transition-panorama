@@ -19,7 +19,7 @@ const FeatureCollectionSchema = z.object({ features: z.array(z.unknown()) });
 
 const createRawGroupFinder = <Feature>(
     featureSchema: z.ZodType<Feature>,
-    createPlaceId: (feature: Feature) => string | null,
+    createPlaceId: (feature: Feature) => string,
     // Geocoders that merge no raw results put each one in its own group
     groupFeatures: (features: Feature[]) => [Feature, ...Feature[]][] = (
         features,
@@ -81,8 +81,8 @@ export const rawGroupFinders = {
 } satisfies Record<GeocoderProviderName, (response: unknown) => RawGroup[]>;
 
 export interface SearchResult {
-    // Null for raw results of which the geocoder returned no place, like a
-    // postcode
+    // Null for raw results of which the geocoder returned no place, like the
+    // ones that don't match its schema
     place: Place | null;
     // As the service gave them: the raw results merged into the place, to be
     // compared with the one the place was made of

@@ -21,17 +21,34 @@ export const FeatureSchema = z.object({
     geometry: z.object({
         coordinates: z.tuple([z.number(), z.number()]),
     }),
-    properties: z.object({
-        // The results that aren't OSM objects, like postcodes, have no OSM
-        // type and id
-
-        osm_type: z.string().optional(),
-        osm_id: z.number().optional(),
-        category: z.string().optional(),
-        type: z.string().optional(),
-        name: z.string().optional(),
-        display_name: z.string(),
-    }),
+    properties: z
+        .object({
+            osm_type: z.string().optional(),
+            osm_id: z.number().optional(),
+            category: z.string(),
+            type: z.string(),
+            name: z.string().optional(),
+            display_name: z.string(),
+        })
+        .transform((properties, context) => {
+            const { osm_type, osm_id, name } = properties;
+            const osmTypePrefix =
+                osm_type === undefined ? undefined : osmTypePrefixes[osm_type];
+            if (osmTypePrefix !== undefined && osm_id !== undefined) {
+                // The OSM reference that lookups take, e.g. "W115802108"
+                return { ...properties, osmRef: `${osmTypePrefix}${osm_id}` };
+            }
+            // The results that aren't OSM objects, like postcodes, have no OSM
+            // type and id, so we identify them by their tag, name and position
+            if (name === undefined) {
+                context.addIssue({
+                    code: 'custom',
+                    message: 'Neither an OSM reference nor a name',
+                });
+                return z.NEVER;
+            }
+            return { ...properties, osmRef: null, name };
+        }),
 });
 
 type Feature = z.infer<typeof FeatureSchema>;
@@ -43,32 +60,15 @@ const osmTypePrefixes: Record<string, string> = {
     relation: 'R',
 };
 
-// The OSM reference that lookups take, e.g. "W115802108"
-const createOsmRef = (feature: Feature) => {
-    const { properties } = feature;
-    if (properties.osm_type === undefined || properties.osm_id === undefined) {
-        return null;
-    }
-    const osmTypePrefix = osmTypePrefixes[properties.osm_type];
-    if (osmTypePrefix === undefined) {
-        return null;
-    }
-    return `${osmTypePrefix}${properties.osm_id}`;
-};
-
 // OSM objects: their OSM reference, for lookups
 // Others, like postcodes: their tag, name and position, for searches, e.g.
 // "place=postcode/H2X 1Y4@-73.5694385,45.5093547"
 export const createPlaceId = (feature: Feature) => {
-    const osmRef = createOsmRef(feature);
-    if (osmRef !== null) {
-        return osmRef;
-    }
     const { geometry, properties } = feature;
-    const { category, type, name } = properties;
-    if (category === undefined || type === undefined || name === undefined) {
-        return null;
+    if (properties.osmRef !== null) {
+        return properties.osmRef;
     }
+    const { category, type, name } = properties;
     const [lng, lat] = geometry.coordinates;
     return `${category}=${type}/${name}@${lng},${lat}`;
 };
@@ -147,14 +147,10 @@ const createNameSearchParams = (parsedPlaceId: ParsedPlaceId) => {
     });
 };
 
-const createPlace = (feature: Feature): Place | null => {
+const createPlace = (feature: Feature): Place => {
     const { geometry, properties } = feature;
-    const id = createPlaceId(feature);
-    if (id === null) {
-        return null;
-    }
     return {
-        id,
+        id: createPlaceId(feature),
         label: properties.display_name,
         position: {
             lng: geometry.coordinates[0],
@@ -232,6 +228,6 @@ export class NominatimGeocoder implements Geocoder {
         const data: unknown = await response.json();
         this.options.onResponse?.(data);
         const features = parseFeatures(FeatureSchema, data);
-        return features.map(createPlace).filter((place) => place !== null);
+        return features.map(createPlace);
     }
 }

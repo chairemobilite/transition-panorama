@@ -24,7 +24,12 @@ const createFeature = (properties: Record<string, unknown>) => {
             type: 'Point',
             coordinates: [position.lng, position.lat],
         },
-        properties: { display_name: 'Name, City', ...properties },
+        properties: {
+            category: 'category',
+            type: 'type',
+            display_name: 'Name, City',
+            ...properties,
+        },
     };
 };
 
