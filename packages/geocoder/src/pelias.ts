@@ -60,13 +60,16 @@ const createPlace = (feature: Feature): Place => {
     };
 };
 
+// TODO: Pelias leaves the address out of the labels of venues, so the stores of
+// a chain in a city share one, like "Dollarama, Montreal, QC, Canada". This
+// wrongly makes them a single place.
 const isSamePlace: SamePlaceRule<Feature> = (
     featureAndPlace,
     otherFeatureAndPlace,
 ) => {
     const { place } = featureAndPlace;
     const { place: otherPlace } = otherFeatureAndPlace;
-    return place.id === otherPlace.id;
+    return place.label === otherPlace.label || place.id === otherPlace.id;
 };
 
 export const groupFeatures: PlaceGrouper<Feature> = (features) => {

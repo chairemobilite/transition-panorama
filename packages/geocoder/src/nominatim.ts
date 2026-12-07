@@ -171,7 +171,7 @@ const isSamePlace: SamePlaceRule<Feature> = (
 ) => {
     const { place } = featureAndPlace;
     const { place: otherPlace } = otherFeatureAndPlace;
-    return place.id === otherPlace.id;
+    return place.label === otherPlace.label || place.id === otherPlace.id;
 };
 
 export const groupFeatures: PlaceGrouper<Feature> = (features) => {

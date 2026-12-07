@@ -120,9 +120,13 @@ describe('searchPlaces', () => {
 
     it('prefixes the ids with the OSM type of each place', async () => {
         setUpFakeEndpoint('search', [
-            createFeature({ osm_type: 'node', osm_id: 1 }),
-            createFeature({ osm_type: 'way', osm_id: 2 }),
-            createFeature({ osm_type: 'relation', osm_id: 3 }),
+            createFeature({ osm_type: 'node', osm_id: 1, display_name: 'A' }),
+            createFeature({ osm_type: 'way', osm_id: 2, display_name: 'B' }),
+            createFeature({
+                osm_type: 'relation',
+                osm_id: 3,
+                display_name: 'C',
+            }),
         ]);
         const places = await geocoder.searchPlaces({ text: 'text' });
         expect(places.map((foundPlace) => foundPlace.id)).toEqual([
@@ -143,6 +147,14 @@ describe('searchPlaces', () => {
             createFeature({}),
             createFeature({ osm_type: 'other', osm_id: 4 }),
             feature,
+        ]);
+        expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([place]);
+    });
+
+    it('keeps only the first of the features with the same label', async () => {
+        setUpFakeEndpoint('search', [
+            feature,
+            createFeature({ osm_type: 'node', osm_id: 4 }),
         ]);
         expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([place]);
     });
@@ -190,7 +202,11 @@ describe('lookUpPlace', () => {
 
         it('finds the place with the id among the ones around', async () => {
             setUpFakeEndpoint('search', [
-                createFeature({ ...nonOsmProperties, name: 'Other name' }),
+                createFeature({
+                    ...nonOsmProperties,
+                    name: 'Other name',
+                    display_name: 'Other name, City',
+                }),
                 nonOsmFeature,
             ]);
             const foundPlace = await geocoder.lookUpPlace({ id: nonOsmId });
@@ -199,7 +215,11 @@ describe('lookUpPlace', () => {
 
         it('returns null when no place around has the id', async () => {
             setUpFakeEndpoint('search', [
-                createFeature({ ...nonOsmProperties, name: 'Other name' }),
+                createFeature({
+                    ...nonOsmProperties,
+                    name: 'Other name',
+                    display_name: 'Other name, City',
+                }),
             ]);
             expect(await geocoder.lookUpPlace({ id: nonOsmId })).toBe(null);
         });

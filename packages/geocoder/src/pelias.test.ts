@@ -92,6 +92,17 @@ describe('searchPlaces', () => {
         setUpFakeEndpoint('autocomplete', [feature]);
         expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([place]);
     });
+
+    it('keeps only the first of the features with the same label', async () => {
+        setUpFakeEndpoint('autocomplete', [
+            feature,
+            {
+                ...feature,
+                properties: { ...feature.properties, gid: 'other-place-id' },
+            },
+        ]);
+        expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([place]);
+    });
 });
 
 describe('lookUpPlace', () => {

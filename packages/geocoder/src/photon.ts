@@ -159,17 +159,17 @@ const isSameOsmObject = (feature: Feature, otherFeature: Feature) => {
     return osmRef === otherFeature.properties.osmRef;
 };
 
-// Photon gives an OSM object once for each of its tags, like a way that is
-// both a bridge and a highway. We don't need that distinction. Photon has its
-// own dedupe, but their names often differ slightly, so it doesn't catch them.
+// Photon can give the same place several times, which its own dedupe misses:
+// - an OSM object, once for each of its tags, under names that can differ
+// - a long road or a big park, which OSM maps as many pieces with the same name
 // https://github.com/komoot/photon/blob/master/docs/api-v1.md#dedupe-results
 const isSamePlace: SamePlaceRule<Feature> = (
     featureAndPlace,
     otherFeatureAndPlace,
 ) => {
-    return isSameOsmObject(
-        featureAndPlace.feature,
-        otherFeatureAndPlace.feature,
+    return (
+        featureAndPlace.place.label === otherFeatureAndPlace.place.label ||
+        isSameOsmObject(featureAndPlace.feature, otherFeatureAndPlace.feature)
     );
 };
 

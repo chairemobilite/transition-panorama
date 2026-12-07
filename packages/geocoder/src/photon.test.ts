@@ -172,14 +172,71 @@ describe('searchPlaces', () => {
         expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([place]);
     });
 
-    it('keeps only the first tag of an OSM object', async () => {
-        const featureWithOtherTag = createNodeFeature({
-            osm_id: 3,
-            osm_value: 'other value',
-            name: 'Other name',
+    describe('features that are the same place', () => {
+        it('keeps only the first of the ones with the same label', async () => {
+            setUpFakeEndpoint('api', [
+                feature,
+                createNodeFeature({ osm_type: 'W', osm_id: 4, name: 'Name' }),
+            ]);
+            expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([
+                place,
+            ]);
         });
-        setUpFakeEndpoint('api', [feature, featureWithOtherTag]);
-        expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([place]);
+
+        it('keeps only the first tag of an OSM object, whatever its name', async () => {
+            setUpFakeEndpoint('api', [
+                feature,
+                createNodeFeature({
+                    osm_id: 3,
+                    osm_value: 'other value',
+                    name: 'Other name',
+                }),
+            ]);
+            expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([
+                place,
+            ]);
+        });
+
+        it('joins the ones that a later feature links', async () => {
+            setUpFakeEndpoint('api', [
+                feature,
+                createNodeFeature({ osm_id: 4, name: 'Other name' }),
+                // The label of the first, and the OSM object of the second
+                createNodeFeature({
+                    osm_id: 4,
+                    osm_value: 'other value',
+                    name: 'Name',
+                }),
+            ]);
+            expect(await geocoder.searchPlaces({ text: 'text' })).toEqual([
+                place,
+            ]);
+        });
+
+        it('keeps the place where the first one was', async () => {
+            setUpFakeEndpoint('api', [
+                feature,
+                createNodeFeature({ osm_id: 4, name: 'Other name' }),
+                createNodeFeature({ osm_id: 5, name: 'Name' }),
+            ]);
+            const places = await geocoder.searchPlaces({ text: 'text' });
+            expect(places.map((foundPlace) => foundPlace.label)).toEqual([
+                'Name',
+                'Other name',
+            ]);
+        });
+    });
+
+    it('keeps apart features with the same name and different labels', async () => {
+        setUpFakeEndpoint('api', [
+            createNodeFeature({ osm_id: 3, name: 'Shop', street: 'Street' }),
+            createNodeFeature({
+                osm_id: 4,
+                name: 'Shop',
+                street: 'Other street',
+            }),
+        ]);
+        expect(await geocoder.searchPlaces({ text: 'text' })).toHaveLength(2);
     });
 });
 
