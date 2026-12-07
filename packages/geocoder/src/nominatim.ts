@@ -11,6 +11,12 @@ import type {
     PlaceSearch,
 } from './geocoder';
 import { createLanguageHeaders } from './language-headers';
+import {
+    createPlaces,
+    groupSamePlaces,
+    type PlaceGrouper,
+    type SamePlaceRule,
+} from './place-groups';
 
 // Nominatim's answers, with only the fields we use
 // https://nominatim.org/release-docs/latest/api/Search/
@@ -63,7 +69,7 @@ const osmTypePrefixes: Record<string, string> = {
 // OSM objects: their OSM reference, for lookups
 // Others, like postcodes: their tag, name and position, for searches, e.g.
 // "place=postcode/H2X 1Y4@-73.5694385,45.5093547"
-export const createPlaceId = (feature: Feature) => {
+const createPlaceId = (feature: Feature) => {
     const { geometry, properties } = feature;
     if (properties.osmRef !== null) {
         return properties.osmRef;
@@ -159,6 +165,19 @@ const createPlace = (feature: Feature): Place => {
     };
 };
 
+const isSamePlace: SamePlaceRule<Feature> = (
+    featureAndPlace,
+    otherFeatureAndPlace,
+) => {
+    const { place } = featureAndPlace;
+    const { place: otherPlace } = otherFeatureAndPlace;
+    return place.id === otherPlace.id;
+};
+
+export const groupFeatures: PlaceGrouper<Feature> = (features) => {
+    return groupSamePlaces(features, createPlace, isSamePlace);
+};
+
 const defaultFocusBoxHalfSizeDegrees = 0.5;
 
 interface NominatimGeocoderOptions {
@@ -228,6 +247,6 @@ export class NominatimGeocoder implements Geocoder {
         const data: unknown = await response.json();
         this.options.onResponse?.(data);
         const features = parseFeatures(FeatureSchema, data);
-        return features.map(createPlace);
+        return createPlaces(features, groupFeatures);
     }
 }

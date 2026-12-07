@@ -4,6 +4,7 @@ import type { GeocoderProviderName, Place } from '../../../../../src';
 import * as Nominatim from '../../../../../src/nominatim';
 import * as Pelias from '../../../../../src/pelias';
 import * as Photon from '../../../../../src/photon';
+import type { PlaceGrouper } from '../../../../../src/place-groups';
 
 // The raw results the geocoder makes one place of
 export interface RawGroup {
@@ -19,13 +20,7 @@ const FeatureCollectionSchema = z.object({ features: z.array(z.unknown()) });
 
 const createRawGroupFinder = <Feature>(
     featureSchema: z.ZodType<Feature>,
-    createPlaceId: (feature: Feature) => string,
-    // Geocoders that merge no raw results put each one in its own group
-    groupFeatures: (features: Feature[]) => [Feature, ...Feature[]][] = (
-        features,
-    ) => {
-        return features.map((feature) => [feature]);
-    },
+    groupFeatures: PlaceGrouper<Feature>,
 ) => {
     return (response: unknown): RawGroup[] => {
         const raws =
@@ -48,15 +43,15 @@ const createRawGroupFinder = <Feature>(
         // Never -1, only for the types
         const findRawIndex = (feature: Feature) =>
             rawIndexes.get(feature) ?? -1;
-        for (const featureGroup of groupFeatures([...rawIndexes.keys()])) {
-            const [firstFeature] = featureGroup;
+        for (const placeGroup of groupFeatures([...rawIndexes.keys()])) {
+            const [first] = placeGroup;
             groups.push({
-                rawIndex: findRawIndex(firstFeature),
+                rawIndex: findRawIndex(first.feature),
                 group: {
-                    raws: featureGroup.map((feature) =>
-                        raws.at(findRawIndex(feature)),
+                    raws: placeGroup.map((featureAndPlace) =>
+                        raws.at(findRawIndex(featureAndPlace.feature)),
                     ),
-                    placeId: createPlaceId(firstFeature),
+                    placeId: first.place.id,
                 },
             });
         }
@@ -70,14 +65,10 @@ const createRawGroupFinder = <Feature>(
 export const rawGroupFinders = {
     nominatim: createRawGroupFinder(
         Nominatim.FeatureSchema,
-        Nominatim.createPlaceId,
+        Nominatim.groupFeatures,
     ),
-    pelias: createRawGroupFinder(Pelias.FeatureSchema, Pelias.createPlaceId),
-    photon: createRawGroupFinder(
-        Photon.FeatureSchema,
-        Photon.createPlaceId,
-        Photon.groupFeatures,
-    ),
+    pelias: createRawGroupFinder(Pelias.FeatureSchema, Pelias.groupFeatures),
+    photon: createRawGroupFinder(Photon.FeatureSchema, Photon.groupFeatures),
 } satisfies Record<GeocoderProviderName, (response: unknown) => RawGroup[]>;
 
 export interface SearchResult {

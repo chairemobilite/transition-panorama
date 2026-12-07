@@ -11,6 +11,12 @@ import type {
     PlaceSearch,
 } from './geocoder';
 import { createLanguageHeaders } from './language-headers';
+import {
+    createPlaces,
+    groupSamePlaces,
+    type PlaceGrouper,
+    type SamePlaceRule,
+} from './place-groups';
 
 // Pelias' answers, with only the fields we use
 // https://github.com/pelias/documentation/blob/master/autocomplete.md
@@ -38,7 +44,7 @@ const createAutocompleteParams = (search: PlaceSearch) => {
     return params;
 };
 
-export const createPlaceId = (feature: Feature) => {
+const createPlaceId = (feature: Feature) => {
     return feature.properties.gid;
 };
 
@@ -54,6 +60,19 @@ const createPlace = (feature: Feature): Place => {
     };
 };
 
+const isSamePlace: SamePlaceRule<Feature> = (
+    featureAndPlace,
+    otherFeatureAndPlace,
+) => {
+    const { place } = featureAndPlace;
+    const { place: otherPlace } = otherFeatureAndPlace;
+    return place.id === otherPlace.id;
+};
+
+export const groupFeatures: PlaceGrouper<Feature> = (features) => {
+    return groupSamePlaces(features, createPlace, isSamePlace);
+};
+
 export class PeliasGeocoder implements Geocoder {
     constructor(
         private readonly url: string,
@@ -66,7 +85,7 @@ export class PeliasGeocoder implements Geocoder {
             createAutocompleteParams(search),
             search.language,
         );
-        return features.map(createPlace);
+        return createPlaces(features, groupFeatures);
     }
 
     async lookUpPlace(lookup: PlaceLookup): Promise<Place | null> {

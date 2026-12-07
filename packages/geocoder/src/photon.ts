@@ -11,6 +11,12 @@ import type {
     PlaceSearch,
 } from './geocoder';
 import { createLanguageHeaders } from './language-headers';
+import {
+    createPlaces,
+    groupSamePlaces,
+    type PlaceGrouper,
+    type SamePlaceRule,
+} from './place-groups';
 
 // Photon's answers, with only the fields we use
 // https://github.com/komoot/photon#search-and-geocoding-api
@@ -101,7 +107,7 @@ const createLabel = (properties: Feature['properties']) => {
 // Photon can't look up a place by its OSM reference, so the id also holds the
 // tag and the position to find it with, e.g.
 // "amenity=cafe/N4349778993@-73.5707818,45.5092771"
-export const createPlaceId = (feature: Feature) => {
+const createPlaceId = (feature: Feature) => {
     const { geometry, properties } = feature;
     const { osm_key, osm_value, ref } = properties;
     const [lng, lat] = geometry.coordinates;
@@ -145,23 +151,30 @@ const createPlace = (feature: Feature): Place => {
     };
 };
 
-// The features that are the same place, which becomes one place made of the
-// first of them
-type FeatureGroup = [Feature, ...Feature[]];
+const isSameOsmObject = (feature: Feature, otherFeature: Feature) => {
+    const { osmRef } = feature.properties;
+    if (osmRef === null) {
+        return false;
+    }
+    return osmRef === otherFeature.properties.osmRef;
+};
 
 // Photon gives an OSM object once for each of its tags, like a way that is
 // both a bridge and a highway. We don't need that distinction. Photon has its
 // own dedupe, but their names often differ slightly, so it doesn't catch them.
 // https://github.com/komoot/photon/blob/master/docs/api-v1.md#dedupe-results
-export const groupFeatures = (features: Feature[]) => {
-    const groups = new Map<string | Feature, FeatureGroup>();
-    for (const feature of features) {
-        // A feature without an OSM reference is alone in its group
-        const key = feature.properties.osmRef ?? feature;
-        const group = groups.get(key);
-        groups.set(key, group ? [...group, feature] : [feature]);
-    }
-    return [...groups.values()];
+const isSamePlace: SamePlaceRule<Feature> = (
+    featureAndPlace,
+    otherFeatureAndPlace,
+) => {
+    return isSameOsmObject(
+        featureAndPlace.feature,
+        otherFeatureAndPlace.feature,
+    );
+};
+
+export const groupFeatures: PlaceGrouper<Feature> = (features) => {
+    return groupSamePlaces(features, createPlace, isSamePlace);
 };
 
 export class PhotonGeocoder implements Geocoder {
@@ -214,9 +227,6 @@ export class PhotonGeocoder implements Geocoder {
         const data: unknown = await response.json();
         this.options.onResponse?.(data);
         const features = parseFeatures(FeatureSchema, data);
-        return groupFeatures(features).map((group) => {
-            const [firstFeature] = group;
-            return createPlace(firstFeature);
-        });
+        return createPlaces(features, groupFeatures);
     }
 }
