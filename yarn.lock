@@ -6893,6 +6893,7 @@ __metadata:
     "@tailwindcss/vite": "npm:^4.3.5"
     "@tanstack/react-query": "npm:^5.108.4"
     "@tsconfig/strictest": "npm:2.0.9"
+    "@turf/turf": "npm:^7.4.0"
     "@types/babel__core": "npm:^7.20.5"
     "@types/papaparse": "npm:^5.5.2"
     "@types/react": "npm:^19.3.0"
