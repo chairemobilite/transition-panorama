@@ -290,4 +290,15 @@ describe('errors', () => {
             new Utils.UpstreamError('Unexpected answer'),
         );
     });
+
+    it('throws an UpstreamError on an answer that is not JSON', async () => {
+        server.use(
+            http.get(`${nominatimUrl}/search`, () => {
+                return new HttpResponse('Not JSON');
+            }),
+        );
+        await expect(geocoder.searchPlaces({ text: 'text' })).rejects.toThrow(
+            new Utils.UpstreamError('Unexpected answer'),
+        );
+    });
 });

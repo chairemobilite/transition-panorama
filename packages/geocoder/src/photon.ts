@@ -224,7 +224,7 @@ export class PhotonGeocoder implements Geocoder {
                 data: await response.text(),
             });
         }
-        const data: unknown = await response.json();
+        const data = await Utils.readUpstreamJson(response);
         this.options.onResponse?.(data);
         const features = parseFeatures(FeatureSchema, data);
         return createPlaces(features, groupFeatures);

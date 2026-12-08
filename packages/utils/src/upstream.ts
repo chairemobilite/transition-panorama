@@ -27,6 +27,17 @@ export const fetchUpstream = async <T>(
     }
 };
 
+// An answer that isn't JSON becomes an UpstreamError
+export const readUpstreamJson = async (
+    response: Response,
+): Promise<unknown> => {
+    try {
+        return await response.json();
+    } catch (error) {
+        throw new UpstreamError('Unexpected answer', { cause: error });
+    }
+};
+
 export const parseUpstreamResponse = <T>(
     schema: z.core.$ZodType<T>,
     data: unknown,
