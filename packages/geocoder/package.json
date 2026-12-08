@@ -13,7 +13,8 @@
         "fix:format": "prettier . -w",
         "fix:lint": "eslint . --fix",
         "test": "vitest run",
-        "test:coverage": "vitest run --coverage"
+        "test:coverage": "vitest run --coverage",
+        "test:coverage:benchmark": "vitest run playground/benchmark --coverage --coverage.include='playground/benchmark/**/*.ts' --coverage.exclude='**/*.test.ts'"
     },
     "prettier": "dev-config/prettier",
     "exports": {
