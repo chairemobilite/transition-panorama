@@ -8,6 +8,7 @@ Run from this folder, with `yarn <command>`.
 
 | Command                   | What it does                                                          |
 | ------------------------- | --------------------------------------------------------------------- |
+| `benchmark`               | Measures how often the geocoders find the searched places.            |
 | `check`                   | Runs every check and the tests, then type-checks.                     |
 | `check:format`            | Checks the formatting.                                                |
 | `check:lint`              | Checks the linting.                                                   |
@@ -39,3 +40,21 @@ To run it:
     ```sh
     yarn dev
     ```
+
+## Benchmark
+
+A script that measures how often the geocoders find the searched place, in [./playground/scripts/](./playground/scripts/).
+It sends many requests, so only to the geocoders with `isBenchmarked: true` in `playground/config.yaml`: never public
+instances.
+
+It reads the queries from a CSV with a header and the columns `query`, `lat` and `lng`: what was searched, and where the
+searched place really is.
+
+```sh
+yarn benchmark <queries.csv> --max-distance <meters>
+```
+
+A relative path to the CSV starts from this folder.
+
+For each geocoder, it prints the share of queries whose first place is within that distance of the searched place, and
+the share where any place is.
