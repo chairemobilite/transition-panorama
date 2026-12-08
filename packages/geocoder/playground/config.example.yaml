@@ -2,6 +2,9 @@ geocoders:
     - name: Pelias, local
       provider: pelias
       url: http://localhost:4000/v1
+      # Searched by the benchmark, which sends many requests: never for public
+      # instances. Optional.
+      isBenchmarked: true
     - name: Photon, public
       provider: photon
       url: https://photon.komoot.io

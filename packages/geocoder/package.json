@@ -5,6 +5,7 @@
     "license": "MIT",
     "type": "module",
     "scripts": {
+        "benchmark": "tsx playground/scripts/benchmark.ts",
         "check": "yarn check:format && yarn check:lint && yarn test && tsc --noEmit",
         "check:format": "prettier . --check",
         "check:lint": "eslint .",
@@ -54,6 +55,7 @@
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "tailwindcss": "^4.3.5",
+        "tsx": "^4.23.15",
         "typescript": "6.0.3",
         "use-debounce": "^10.1.1",
         "vite": "^8.3.8",

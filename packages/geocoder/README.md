@@ -8,6 +8,7 @@ Run from this folder, with `yarn <command>`.
 
 | Command                   | What it does                                                          |
 | ------------------------- | --------------------------------------------------------------------- |
+| `benchmark`               | Measures how often the geocoders find the searched places.            |
 | `check`                   | Runs every check and the tests, then type-checks.                     |
 | `check:format`            | Checks the formatting.                                                |
 | `check:lint`              | Checks the linting.                                                   |
@@ -39,3 +40,40 @@ To run it:
     ```sh
     yarn dev
     ```
+
+## Benchmark
+
+A script that measures how often the geocoders find the searched place, in [./playground/scripts/](./playground/scripts/).
+It sends many requests, so only to the geocoders with `isBenchmarked: true` in `playground/config.yaml`: never public
+instances.
+
+```sh
+yarn benchmark <queries.csv>
+```
+
+A relative path to the CSV starts from this folder.
+
+| Option                    | Default | Meaning                                                                         |
+| ------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `--max-distance <meters>` | `100`   | How far a place can be from where the searched place really is, and still be it |
+
+### Results
+
+For each geocoder, the share of queries with a result within the max distance of the searched place:
+
+| Column        | Where the searched place is |
+| ------------- | --------------------------- |
+| `found first` | The first place             |
+| `found`       | Among all the places        |
+
+### Queries
+
+The CSV has a header, and a row per query:
+
+| Column  | Required | Meaning                             | Example               |
+| ------- | -------- | ----------------------------------- | --------------------- |
+| `query` | Yes      | What was searched                   | `Main Street Library` |
+| `lat`   | Yes      | The latitude of the searched place  | `45.5`                |
+| `lng`   | Yes      | The longitude of the searched place | `-73.6`               |
+
+A file with an invalid row is refused, before any search.
