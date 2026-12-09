@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 
 import { createServer } from 'vite';
 
-import { createGeocoder, type Geocoder } from '../../src';
+import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
 import { parseQueries, type Query } from '../benchmark/queries';
 import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
 import { searchQueries } from '../benchmark/searches';
@@ -91,15 +91,15 @@ const startProxyServer = async (config: Config) => {
 };
 
 const scoreGeocoder = async (
-    geocoder: Geocoder,
+    createGeocoderWith: (options: GeocoderOptions) => Geocoder,
     queries: Query[],
     maxDistanceMeters: number,
 ): Promise<Score> => {
-    const placesByQuery = await searchQueries(geocoder, queries);
+    const results = await searchQueries(createGeocoderWith, queries);
     const ranks = queries.map((query, index) => {
         return findRank(
             // Never empty, only for the types
-            placesByQuery.at(index) ?? [],
+            results.at(index)?.places ?? [],
             query.expectedPosition,
             maxDistanceMeters,
         );
@@ -143,12 +143,14 @@ const main = async () => {
         const scores = await Promise.all(
             benchmarkedGeocoders.map(async (benchmarkedGeocoder) => {
                 const { geocoderConfig, index } = benchmarkedGeocoder;
-                const geocoder = createGeocoder(
-                    geocoderConfig.provider,
-                    `${origin}${createProxyPath(index)}`,
-                );
                 const score = await scoreGeocoder(
-                    geocoder,
+                    (options) => {
+                        return createGeocoder(
+                            geocoderConfig.provider,
+                            `${origin}${createProxyPath(index)}`,
+                            options,
+                        );
+                    },
                     queries,
                     maxDistanceMeters,
                 );
