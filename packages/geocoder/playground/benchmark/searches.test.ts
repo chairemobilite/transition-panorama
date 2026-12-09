@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type { Geocoder } from '../../src';
+import type { Geocoder, GeocoderOptions } from '../../src';
 
 import { searchQueries } from './searches';
 
@@ -10,23 +10,33 @@ const createQuery = (text: string) => {
     return { search: { text }, expectedPosition: position };
 };
 
-// Finds one place named like the text
-const geocoder: Geocoder = {
-    searchPlaces: (search) => {
-        return Promise.resolve([
-            { id: search.text, label: search.text, position },
-        ]);
-    },
-    lookUpPlace: () => Promise.resolve(null),
+// Finds one place named like the text, from a raw answer holding the text
+const createGeocoder = (options: GeocoderOptions): Geocoder => {
+    return {
+        searchPlaces: (search) => {
+            options.onResponse?.({ text: search.text });
+            return Promise.resolve([
+                {
+                    id: search.text,
+                    label: search.text,
+                    position,
+                },
+            ]);
+        },
+        lookUpPlace: () => Promise.resolve(null),
+    };
 };
 
-it('gives the places found for each query, in their order', async () => {
-    const results = await searchQueries(geocoder, [
+it('gives the places and the raw answer of each query, in their order', async () => {
+    const results = await searchQueries(createGeocoder, [
         createQuery('text'),
         createQuery('other text'),
     ]);
     expect(results).toMatchObject([
-        [{ label: 'text' }],
-        [{ label: 'other text' }],
+        { places: [{ label: 'text' }], rawResponse: { text: 'text' } },
+        {
+            places: [{ label: 'other text' }],
+            rawResponse: { text: 'other text' },
+        },
     ]);
 });
