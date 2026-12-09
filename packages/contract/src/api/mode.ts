@@ -8,6 +8,7 @@ export const ModeSchema = z.enum([
     'metro',
     'plane',
     'rail',
+    'tram',
     'walking',
     'other',
 ]);

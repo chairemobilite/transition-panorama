@@ -110,6 +110,7 @@
     --mode-rail: #b97d00;
     --mode-bus: #006b00;
     --mode-metro: #62b33f;
+    --mode-tram: #8a4fc7;
     --mode-walking: oklch(0.552 0.016 285.938);
 }
 
@@ -165,6 +166,7 @@
     --mode-rail: #e8b13a;
     --mode-bus: #007000;
     --mode-metro: #62cf6b;
+    --mode-tram: #a97ee6;
     --mode-walking: oklch(0.705 0.015 286.067);
 }
 

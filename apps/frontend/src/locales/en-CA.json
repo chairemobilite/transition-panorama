@@ -10,6 +10,7 @@
         "other": "Other",
         "plane": "Plane",
         "rail": "Train",
+        "tram": "LRT/Tram",
         "walking": "Walking"
     },
     "sidePanel": {

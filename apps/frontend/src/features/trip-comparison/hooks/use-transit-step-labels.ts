@@ -7,6 +7,7 @@ type StopKind = 'stop' | 'station' | 'trainStation';
 const getStopKind = (mode: Api.Mode): StopKind => {
     switch (mode) {
         case 'metro':
+        case 'tram':
             return 'station';
         case 'rail':
         case 'highSpeedRail':
