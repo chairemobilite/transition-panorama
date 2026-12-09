@@ -9,6 +9,7 @@ import highSpeedTrainSvg from '@/assets/mode-icons/hsr.svg?raw';
 import questionMarkSvg from '@/assets/mode-icons/question_mark.svg?raw';
 import subwaySvg from '@/assets/mode-icons/subway.svg?raw';
 import trainSvg from '@/assets/mode-icons/train.svg?raw';
+import tramSvg from '@/assets/mode-icons/tram.svg?raw';
 import { createIcon } from '@/components/icons/create-icon';
 
 export const modeIcons: Record<Api.Mode, Icon> = {
@@ -18,6 +19,7 @@ export const modeIcons: Record<Api.Mode, Icon> = {
     metro: createIcon(subwaySvg),
     plane: createIcon(airplaneSvg),
     rail: createIcon(trainSvg),
+    tram: createIcon(tramSvg),
     walking: createIcon(personWalkingSvg),
     // Any other means of transport
     other: createIcon(questionMarkSvg),
@@ -31,6 +33,7 @@ export const modeColors: Record<Api.Mode, `--${string}`> = {
     metro: '--mode-metro',
     plane: '--mode-plane',
     rail: '--mode-rail',
+    tram: '--mode-tram',
     walking: '--mode-walking',
     // Like walking, as it's rare and not a mode of its own
     other: '--mode-walking',

@@ -11,6 +11,7 @@ export const useModeLabels = (): Record<Api.Mode, string> => {
         metro: t('routeMode.metro'),
         plane: t('routeMode.plane'),
         rail: t('routeMode.rail'),
+        tram: t('routeMode.tram'),
         other: t('routeMode.other'),
     };
 };
