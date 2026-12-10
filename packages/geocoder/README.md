@@ -56,6 +56,7 @@ A relative path to the CSV starts from this folder.
 | Option                    | Default | Meaning                                                                         |
 | ------------------------- | ------- | ------------------------------------------------------------------------------- |
 | `--max-distance <meters>` | `100`   | How far a place can be from where the searched place really is, and still be it |
+| `--with-language`         | Off     | Searches with the `language` column, to compare with the searches without it    |
 
 ### Results
 
