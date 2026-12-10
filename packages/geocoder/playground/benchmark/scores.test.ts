@@ -7,8 +7,8 @@ const maxDistanceMeters = 10;
 
 const expectedPosition = { lng: 0, lat: 0 };
 
-// A place this far north of the expected position
-const createPlaceAt = (distanceMeters: number) => {
+// A position this far north of the expected one
+const createPositionAt = (distanceMeters: number) => {
     // Never 0, only for the types
     const [lng = 0, lat = 0] = destination(
         [expectedPosition.lng, expectedPosition.lat],
@@ -16,22 +16,18 @@ const createPlaceAt = (distanceMeters: number) => {
         0,
         { units: 'meters' },
     ).geometry.coordinates;
-    return {
-        id: String(distanceMeters),
-        label: String(distanceMeters),
-        position: { lng, lat },
-    };
+    return { lng, lat };
 };
 
-const nearPlace = createPlaceAt(5);
+const nearPosition = createPositionAt(5);
 
-const farPlace = createPlaceAt(20);
+const farPosition = createPositionAt(20);
 
 describe('findRank', () => {
     it('ranks the searched place first', () => {
         expect(
             findRank(
-                [nearPlace, farPlace],
+                [nearPosition, farPosition],
                 expectedPosition,
                 maxDistanceMeters,
             ),
@@ -41,7 +37,7 @@ describe('findRank', () => {
     it('ranks the searched place further down', () => {
         expect(
             findRank(
-                [farPlace, nearPlace],
+                [farPosition, nearPosition],
                 expectedPosition,
                 maxDistanceMeters,
             ),
@@ -49,13 +45,13 @@ describe('findRank', () => {
     });
 
     it('gives null without the searched place', () => {
-        expect(findRank([farPlace], expectedPosition, maxDistanceMeters)).toBe(
-            null,
-        );
+        expect(
+            findRank([farPosition], expectedPosition, maxDistanceMeters),
+        ).toBe(null);
     });
 
-    it('takes a place within the given distance as the searched one', () => {
-        expect(findRank([farPlace], expectedPosition, 30)).toBe(1);
+    it('takes a result within the given distance as the searched place', () => {
+        expect(findRank([farPosition], expectedPosition, 30)).toBe(1);
     });
 });
 

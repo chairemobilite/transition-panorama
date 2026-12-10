@@ -99,7 +99,7 @@ const scoreGeocoder = async (
     const ranks = queries.map((query, index) => {
         return findRank(
             // Never empty, only for the types
-            results.at(index)?.places ?? [],
+            results.at(index)?.places.map((place) => place.position) ?? [],
             query.expectedPosition,
             maxDistanceMeters,
         );
