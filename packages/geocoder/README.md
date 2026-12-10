@@ -71,10 +71,11 @@ For each geocoder, the share of queries with a result within the max distance of
 
 The CSV has a header, and a row per query:
 
-| Column  | Required | Meaning                             | Example               |
-| ------- | -------- | ----------------------------------- | --------------------- |
-| `query` | Yes      | What was searched                   | `Main Street Library` |
-| `lat`   | Yes      | The latitude of the searched place  | `45.5`                |
-| `lng`   | Yes      | The longitude of the searched place | `-73.6`               |
+| Column     | Required | Meaning                                       | Example               |
+| ---------- | -------- | --------------------------------------------- | --------------------- |
+| `query`    | Yes      | What was searched                             | `Main Street Library` |
+| `lat`      | Yes      | The latitude of the searched place            | `45.5`                |
+| `lng`      | Yes      | The longitude of the searched place           | `-73.6`               |
+| `language` | No       | The language the search was made in, as a tag | `fr-CA`               |
 
 A file with an invalid row is refused, before any search.
