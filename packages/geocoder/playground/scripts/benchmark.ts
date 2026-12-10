@@ -19,7 +19,8 @@ Searches each query of the CSV with the geocoders that have
 the searched place.
 
 The CSV has a header with the columns query, lat and lng: what was searched,
-and where the searched place really is. A relative path to it starts from the
+and where the searched place really is. An optional language column gives the
+language of each search, like fr-CA. A relative path to the CSV starts from the
 geocoder package's folder.
 
 Options:

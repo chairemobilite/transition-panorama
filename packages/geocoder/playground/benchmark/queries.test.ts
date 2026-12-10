@@ -12,6 +12,21 @@ it('reads the text and the expected position', () => {
     });
 });
 
+it('reads the language, when a row has one', () => {
+    const csvText = [
+        'query,lat,lng,language',
+        'text,2,1,fr-CA',
+        'text,2,1,',
+    ].join('\n');
+    expect(parseQueries(csvText)).toMatchObject({
+        isOk: true,
+        value: [
+            { search: { text: 'text', language: 'fr-CA' } },
+            { search: { text: 'text', language: undefined } },
+        ],
+    });
+});
+
 it.each([
     ['no text', ',2,1'],
     ['a blank text', '  ,2,1'],
@@ -21,5 +36,10 @@ it.each([
     ['a longitude out of range', 'text,2,181'],
 ])('fails on a row with %s', (_problem, row) => {
     const csvText = ['query,lat,lng', 'text,2,1', row].join('\n');
+    expect(parseQueries(csvText)).toMatchObject({ isOk: false });
+});
+
+it('fails on a row with a language that is not a language tag', () => {
+    const csvText = ['query,lat,lng,language', 'text,2,1,fr_CA'].join('\n');
     expect(parseQueries(csvText)).toMatchObject({ isOk: false });
 });

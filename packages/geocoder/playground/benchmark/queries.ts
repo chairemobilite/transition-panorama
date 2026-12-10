@@ -12,17 +12,25 @@ export interface Query {
 // Ensure an empty cell does not give 0
 const NumberCellSchema = z.string().trim().min(1).pipe(z.coerce.number());
 
+// An empty cell, like a missing column, gives no language
+const LanguageCellSchema = z
+    .literal('')
+    .transform(() => undefined)
+    .or(Utils.LanguageTagSchema)
+    .optional();
+
 const RowSchema = z.object({
     query: z.string().trim().min(1),
     lat: NumberCellSchema.pipe(Utils.LatitudeSchema),
     lng: NumberCellSchema.pipe(Utils.LongitudeSchema),
+    language: LanguageCellSchema,
 });
 
 type Row = z.infer<typeof RowSchema>;
 
 const createQuery = (row: Row): Query => {
     return {
-        search: { text: row.query },
+        search: { text: row.query, language: row.language },
         expectedPosition: { lng: row.lng, lat: row.lat },
     };
 };

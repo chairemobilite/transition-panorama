@@ -48,7 +48,7 @@ It sends many requests, so only to the geocoders with `isBenchmarked: true` in `
 instances.
 
 It reads the queries from a CSV with a header and the columns `query`, `lat` and `lng`: what was searched, and where the
-searched place really is.
+searched place really is. An optional `language` column gives the language of each search, like `fr-CA`.
 
 ```sh
 yarn benchmark <queries.csv> --max-distance <meters>
