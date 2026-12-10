@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
+import type * as Utils from 'utils';
 import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
 import { parseQueries, type Query } from '../benchmark/queries';
+import { readRawPositions } from '../benchmark/raw-positions';
 import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
-import { searchQueries } from '../benchmark/searches';
+import { type SearchResult, searchQueries } from '../benchmark/searches';
 import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
 
@@ -90,32 +92,55 @@ const startProxyServer = async (config: Config) => {
     return { server, origin: serverUrl.replace(/\/$/, '') };
 };
 
+interface GeocoderScores {
+    // Of the places the geocoder gives
+    score: Score;
+    // Of the results as the service answered them, before they were made
+    // into places
+    rawScore: Score;
+}
+
 const scoreGeocoder = async (
     createGeocoderWith: (options: GeocoderOptions) => Geocoder,
     queries: Query[],
     maxDistanceMeters: number,
-): Promise<Score> => {
+): Promise<GeocoderScores> => {
     const results = await searchQueries(createGeocoderWith, queries);
-    const ranks = queries.map((query, index) => {
-        return findRank(
-            // Never empty, only for the types
-            results.at(index)?.places.map((place) => place.position) ?? [],
-            query.expectedPosition,
-            maxDistanceMeters,
-        );
-    });
-    return summarizeRanks(ranks);
+    const rankResults = (
+        readPositions: (result: SearchResult) => Utils.LngLat[],
+    ) => {
+        return queries.map((query, index) => {
+            const result = results.at(index);
+            return findRank(
+                // Never empty, only for the types
+                result ? readPositions(result) : [],
+                query.expectedPosition,
+                maxDistanceMeters,
+            );
+        });
+    };
+    return {
+        score: summarizeRanks(
+            rankResults((result) => {
+                return result.places.map((place) => place.position);
+            }),
+        ),
+        rawScore: summarizeRanks(
+            rankResults((result) => readRawPositions(result.rawResponse)),
+        ),
+    };
 };
 
 const formatShare = (count: number, totalCount: number) => {
     return `${((count / totalCount) * 100).toFixed(1)} %`;
 };
 
-const printScores = (scores: { name: string; score: Score }[]) => {
+const printScores = (allScores: { name: string; scores: GeocoderScores }[]) => {
     console.table(
         Object.fromEntries(
-            scores.map((geocoderScore) => {
-                const { name, score } = geocoderScore;
+            allScores.map((namedScores) => {
+                const { name, scores } = namedScores;
+                const { score, rawScore } = scores;
                 return [
                     name,
                     {
@@ -125,6 +150,10 @@ const printScores = (scores: { name: string; score: Score }[]) => {
                             score.queryCount,
                         ),
                         found: formatShare(score.foundCount, score.queryCount),
+                        'raw found': formatShare(
+                            rawScore.foundCount,
+                            rawScore.queryCount,
+                        ),
                     },
                 ];
             }),
@@ -140,10 +169,10 @@ const main = async () => {
     const { server, origin } = await startProxyServer(config);
     try {
         console.log(`Searching with ${benchmarkedGeocoders.length} geocoders…`);
-        const scores = await Promise.all(
+        const allScores = await Promise.all(
             benchmarkedGeocoders.map(async (benchmarkedGeocoder) => {
                 const { geocoderConfig, index } = benchmarkedGeocoder;
-                const score = await scoreGeocoder(
+                const scores = await scoreGeocoder(
                     (options) => {
                         return createGeocoder(
                             geocoderConfig.provider,
@@ -155,10 +184,10 @@ const main = async () => {
                     maxDistanceMeters,
                 );
                 console.log(`Done with ${geocoderConfig.name}`);
-                return { name: geocoderConfig.name, score };
+                return { name: geocoderConfig.name, scores };
             }),
         );
-        printScores(scores);
+        printScores(allScores);
     } finally {
         await server.close();
     }
