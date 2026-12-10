@@ -47,14 +47,25 @@ A script that measures how often the geocoders find the searched place, in [./pl
 It sends many requests, so only to the geocoders with `isBenchmarked: true` in `playground/config.yaml`: never public
 instances.
 
-It reads the queries from a CSV with a header and the columns `query`, `lat` and `lng`: what was searched, and where the
-searched place really is. An optional `language` column gives the language of each search, like `fr-CA`.
-
 ```sh
 yarn benchmark <queries.csv> --max-distance <meters>
 ```
 
-A relative path to the CSV starts from this folder.
+A relative path to the CSV starts from this folder. With `--without-language`, it searches without the `language`
+column, to compare with the searches that use it.
 
 For each geocoder, it prints the share of queries whose first place is within that distance of the searched place, and
 the share where any place is.
+
+### Queries
+
+The CSV has a header, and a row per query:
+
+| Column     | Required | Meaning                              | Example               |
+| ---------- | -------- | ------------------------------------ | --------------------- |
+| `query`    | Yes      | What was searched                    | `Main Street Library` |
+| `lat`      | Yes      | The latitude of the searched place   | `45.5`                |
+| `lng`      | Yes      | The longitude of the searched place  | `-73.6`               |
+| `language` | No       | The language of the search, as a tag | `fr-CA`               |
+
+A file with an invalid row is refused, before any search.

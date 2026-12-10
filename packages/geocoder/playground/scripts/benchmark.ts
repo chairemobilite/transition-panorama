@@ -13,19 +13,26 @@ import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
 
 const usage = `Usage: yarn benchmark <queries.csv> --max-distance <meters>
+                      [--without-language]
 
 Searches each query of the CSV with the geocoders that have
 \`isBenchmarked: true\` in config.yaml, and prints how often each one finds
 the searched place.
 
-The CSV has a header with the columns query, lat and lng: what was searched,
-and where the searched place really is. An optional language column gives the
-language of each search, like fr-CA. A relative path to the CSV starts from the
-geocoder package's folder.
+The CSV has a header, and a row per query. A relative path to it starts from
+the geocoder package's folder.
+
+Columns:
+  query     What was searched
+  lat       The latitude of the searched place
+  lng       The longitude of the searched place
+  language  Optional, the language of the search, as a tag like fr-CA
 
 Options:
   --max-distance <meters>  How far a place can be from where the searched
-                           place really is, and still be it`;
+                           place really is, and still be it
+  --without-language       Searches without the language column, to compare
+                           with the searches that use it`;
 
 const fail: (message: string) => never = (message) => {
     console.error(message);
@@ -35,14 +42,21 @@ const fail: (message: string) => never = (message) => {
 const readOptions = () => {
     const { values: options, positionals } = parseArgs({
         allowPositionals: true,
-        options: { 'max-distance': { type: 'string' } },
+        options: {
+            'max-distance': { type: 'string' },
+            'without-language': { type: 'boolean' },
+        },
     });
     const [queriesPath] = positionals;
     const maxDistanceMeters = Number(options['max-distance']);
     if (queriesPath === undefined || !(maxDistanceMeters > 0)) {
         return fail(usage);
     }
-    return { queriesPath, maxDistanceMeters };
+    return {
+        queriesPath,
+        maxDistanceMeters,
+        isWithoutLanguage: options['without-language'] ?? false,
+    };
 };
 
 const findBenchmarkedGeocoders = (config: Config) => {
@@ -59,7 +73,7 @@ const findBenchmarkedGeocoders = (config: Config) => {
     return benchmarkedGeocoders;
 };
 
-const readQueries = (queriesPath: string) => {
+const readQueries = (queriesPath: string, isWithoutLanguage: boolean) => {
     const parsedQueries = parseQueries(readFileSync(queriesPath, 'utf8'));
     if (!parsedQueries.isOk) {
         return fail(parsedQueries.error);
@@ -67,7 +81,12 @@ const readQueries = (queriesPath: string) => {
     if (parsedQueries.value.length === 0) {
         return fail('The CSV has no queries');
     }
-    return parsedQueries.value;
+    if (!isWithoutLanguage) {
+        return parsedQueries.value;
+    }
+    return parsedQueries.value.map((query) => {
+        return { ...query, search: { ...query.search, language: undefined } };
+    });
 };
 
 // A server with only the geocoders' proxy, to reach them as the web app does
@@ -163,10 +182,10 @@ const printScores = (allScores: { name: string; scores: GeocoderScores }[]) => {
 };
 
 const main = async () => {
-    const { queriesPath, maxDistanceMeters } = readOptions();
+    const { queriesPath, maxDistanceMeters, isWithoutLanguage } = readOptions();
     const config = readConfig();
     const benchmarkedGeocoders = findBenchmarkedGeocoders(config);
-    const queries = readQueries(queriesPath);
+    const queries = readQueries(queriesPath, isWithoutLanguage);
     const { server, origin } = await startProxyServer(config);
     try {
         console.log(`Searching with ${benchmarkedGeocoders.length} geocoders…`);
