@@ -1,8 +1,6 @@
 import { distance } from '@turf/turf';
 import type * as Utils from 'utils';
 
-import type { Place } from '../../src';
-
 export interface Score {
     queryCount: number;
     // The queries whose first place is the searched one
@@ -12,12 +10,12 @@ export interface Score {
 }
 
 const isNearExpectedPosition = (
-    place: Place,
+    position: Utils.LngLat,
     expectedPosition: Utils.LngLat,
     maxDistanceMeters: number,
 ) => {
     const distanceMeters = distance(
-        [place.position.lng, place.position.lat],
+        [position.lng, position.lat],
         [expectedPosition.lng, expectedPosition.lat],
         { units: 'meters' },
     );
@@ -25,19 +23,19 @@ const isNearExpectedPosition = (
 };
 
 /**
- * The rank of the searched place among the places, from 1, or null when none
+ * The rank of the searched place among the results, from 1, or null when none
  * is near the expected position
- * @param maxDistanceMeters How far a place can be from the expected position
- * and still be the searched one
+ * @param maxDistanceMeters How far a result can be from the expected position
+ * and still be the searched place
  */
 export const findRank = (
-    places: Place[],
+    positions: Utils.LngLat[],
     expectedPosition: Utils.LngLat,
     maxDistanceMeters: number,
 ): number | null => {
-    const index = places.findIndex((place) => {
+    const index = positions.findIndex((position) => {
         return isNearExpectedPosition(
-            place,
+            position,
             expectedPosition,
             maxDistanceMeters,
         );
