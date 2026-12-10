@@ -61,10 +61,11 @@ A relative path to the CSV starts from this folder.
 
 For each geocoder, the share of queries with a result within the max distance of the searched place:
 
-| Column        | Where the searched place is |
-| ------------- | --------------------------- |
-| `found first` | The first place             |
-| `found`       | Among all the places        |
+| Column        | Where the searched place is                                     |
+| ------------- | --------------------------------------------------------------- |
+| `found first` | The first place                                                 |
+| `found`       | Among all the places                                            |
+| `raw found`   | Among all the results as the service gave them, before grouping |
 
 ### Queries
 
