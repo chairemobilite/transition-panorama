@@ -53,20 +53,22 @@ yarn benchmark <queries.csv>
 
 A relative path to the CSV starts from this folder.
 
-| Option                    | Default | Meaning                                                                         |
-| ------------------------- | ------- | ------------------------------------------------------------------------------- |
-| `--max-distance <meters>` | `100`   | How far a place can be from where the searched place really is, and still be it |
-| `--with-language`         | Off     | Searches with the `language` column, to compare with the searches without it    |
+| Option                    | Default | Meaning                                                                                 |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `--max-distance <meters>` | `100`   | How far a place can be from where the searched place really is, and still be it         |
+| `--top <counts>`          | `1,4`   | Scores the searches whose place is among the first n results, for each n, like `1,4,10` |
+| `--with-language`         | Off     | Searches with the `language` column, to compare with the searches without it            |
 
 ### Results
 
 For each geocoder, the share of queries with a result within the max distance of the searched place:
 
-| Column        | Where the searched place is                                     |
-| ------------- | --------------------------------------------------------------- |
-| `found first` | The first place                                                 |
-| `found`       | Among all the places                                            |
-| `raw found`   | Among all the results as the service gave them, before grouping |
+| Column        | Where the searched place is                                         |
+| ------------- | ------------------------------------------------------------------- |
+| `top <n>`     | Among the first n places, for each count of `--top`                 |
+| `found`       | Among all the places                                                |
+| `raw top <n>` | Among the first n results as the service gave them, before grouping |
+| `raw found`   | Among all the results as the service gave them, before grouping     |
 
 ### Queries
 

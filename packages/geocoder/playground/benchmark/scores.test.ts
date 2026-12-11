@@ -55,10 +55,10 @@ describe('findRank', () => {
     });
 });
 
-it('counts the queries found first, and those found at all', () => {
-    expect(summarizeRanks([1, 2, null, 1])).toEqual({
-        queryCount: 4,
-        foundFirstCount: 2,
-        foundCount: 3,
+it('counts the queries found in each top, and at all', () => {
+    expect(summarizeRanks([1, 2, 3, null, 1], [1, 2])).toEqual({
+        queryCount: 5,
+        foundInTopCounts: [2, 3],
+        foundCount: 4,
     });
 });

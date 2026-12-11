@@ -13,9 +13,10 @@ import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
 
 const defaultMaxDistanceMeters = 100;
+const defaultTopCounts = [1, 4];
 
 const usage = `Usage: yarn benchmark <queries.csv> [--max-distance <meters>]
-                      [--with-language]
+                      [--top <counts>] [--with-language]
 
 See the geocoder package's README for the CSV's columns and the options.`;
 
@@ -32,17 +33,28 @@ const readOptions = () => {
                 type: 'string',
                 default: String(defaultMaxDistanceMeters),
             },
+            top: { type: 'string', default: defaultTopCounts.join(',') },
             'with-language': { type: 'boolean' },
         },
     });
     const [queriesPath] = positionals;
     const maxDistanceMeters = Number(options['max-distance']);
-    if (queriesPath === undefined || !(maxDistanceMeters > 0)) {
+    const topCounts = [...new Set(options.top.split(',').map(Number))].sort(
+        (a, b) => a - b,
+    );
+    if (
+        queriesPath === undefined ||
+        !(maxDistanceMeters > 0) ||
+        !topCounts.every((topCount) => {
+            return Number.isInteger(topCount) && topCount >= 1;
+        })
+    ) {
         return fail(usage);
     }
     return {
         queriesPath,
         maxDistanceMeters,
+        topCounts,
         isWithLanguage: options['with-language'] ?? false,
     };
 };
@@ -115,6 +127,7 @@ const scoreGeocoder = async (
     createGeocoderWith: (options: GeocoderOptions) => Geocoder,
     queries: Query[],
     maxDistanceMeters: number,
+    topCounts: number[],
 ): Promise<GeocoderScores> => {
     const results = await searchQueries(createGeocoderWith, queries);
     const rankResults = (
@@ -135,9 +148,11 @@ const scoreGeocoder = async (
             rankResults((result) => {
                 return result.places.map((place) => place.position);
             }),
+            topCounts,
         ),
         rawScore: summarizeRanks(
             rankResults((result) => readRawPositions(result.rawResponse)),
+            topCounts,
         ),
     };
 };
@@ -160,7 +175,27 @@ const formatShare = (count: number, totalCount: number) => {
     return `${((count / totalCount) * 100).toFixed(1)} %`;
 };
 
-const printScores = (allScores: { name: string; scores: GeocoderScores }[]) => {
+const printScores = (
+    allScores: { name: string; scores: GeocoderScores }[],
+    topCounts: number[],
+) => {
+    const formatColumns = (score: Score, prefix: string) => {
+        return {
+            ...Object.fromEntries(
+                topCounts.map((topCount, index) => {
+                    return [
+                        `${prefix}top ${topCount}`,
+                        formatShare(
+                            // Never missing, only for the types
+                            score.foundInTopCounts.at(index) ?? 0,
+                            score.queryCount,
+                        ),
+                    ];
+                }),
+            ),
+            [`${prefix}found`]: formatShare(score.foundCount, score.queryCount),
+        };
+    };
     console.table(
         Object.fromEntries(
             allScores.map((namedScores) => {
@@ -170,15 +205,8 @@ const printScores = (allScores: { name: string; scores: GeocoderScores }[]) => {
                     name,
                     {
                         queries: score.queryCount,
-                        'found first': formatShare(
-                            score.foundFirstCount,
-                            score.queryCount,
-                        ),
-                        found: formatShare(score.foundCount, score.queryCount),
-                        'raw found': formatShare(
-                            rawScore.foundCount,
-                            rawScore.queryCount,
-                        ),
+                        ...formatColumns(score, ''),
+                        ...formatColumns(rawScore, 'raw '),
                     },
                 ];
             }),
@@ -187,7 +215,8 @@ const printScores = (allScores: { name: string; scores: GeocoderScores }[]) => {
 };
 
 const main = async () => {
-    const { queriesPath, maxDistanceMeters, isWithLanguage } = readOptions();
+    const { queriesPath, maxDistanceMeters, topCounts, isWithLanguage } =
+        readOptions();
     const config = readConfig();
     const benchmarkedGeocoders = findBenchmarkedGeocoders(config);
     const queries = readQueries(queriesPath, isWithLanguage);
@@ -195,6 +224,7 @@ const main = async () => {
     try {
         printSettings([
             ['Max distance', `${maxDistanceMeters} m`],
+            ['Top', topCounts.join(', ')],
             ['Language', isWithLanguage ? 'used' : 'not used'],
         ]);
         console.log(`Searching with ${benchmarkedGeocoders.length} geocoders…`);
@@ -211,12 +241,13 @@ const main = async () => {
                     },
                     queries,
                     maxDistanceMeters,
+                    topCounts,
                 );
                 console.log(`Done with ${geocoderConfig.name}`);
                 return { name: geocoderConfig.name, scores };
             }),
         );
-        printScores(allScores);
+        printScores(allScores, topCounts);
     } finally {
         await server.close();
     }

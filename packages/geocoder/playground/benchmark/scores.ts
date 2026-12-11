@@ -3,8 +3,9 @@ import type * as Utils from 'utils';
 
 export interface Score {
     queryCount: number;
-    // The queries whose first place is the searched one
-    foundFirstCount: number;
+    // The queries with the searched place among their first places, for each
+    // of the given counts, in their order
+    foundInTopCounts: number[];
     // The queries with the searched place among their places
     foundCount: number;
 }
@@ -43,11 +44,20 @@ export const findRank = (
     return index === -1 ? null : index + 1;
 };
 
-// The score of the queries with these ranks
-export const summarizeRanks = (ranks: (number | null)[]): Score => {
+/**
+ * The score of the queries with these ranks
+ * @param topCounts How many first places to look among, like 1 and 4
+ */
+export const summarizeRanks = (
+    ranks: (number | null)[],
+    topCounts: number[],
+): Score => {
     return {
         queryCount: ranks.length,
-        foundFirstCount: ranks.filter((rank) => rank === 1).length,
+        foundInTopCounts: topCounts.map((topCount) => {
+            return ranks.filter((rank) => rank !== null && rank <= topCount)
+                .length;
+        }),
         foundCount: ranks.filter((rank) => rank !== null).length,
     };
 };
