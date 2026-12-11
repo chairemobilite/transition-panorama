@@ -54,8 +54,8 @@ yarn benchmark <queries.csv> --max-distance <meters>
 A relative path to the CSV starts from this folder. With `--without-language`, it searches without the `language`
 column, to compare with the searches that use it.
 
-For each geocoder, it prints the share of queries whose first place is within that distance of the searched place, and
-the share where any place is.
+For each geocoder, it prints the share of queries whose first place is within that distance of the searched place, the
+share where one of the first 5 places is, since users rarely look further, and the share where any place is.
 
 ### Queries
 

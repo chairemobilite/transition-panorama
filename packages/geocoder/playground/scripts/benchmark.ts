@@ -34,6 +34,9 @@ Options:
   --without-language       Searches without the language column, to compare
                            with the searches that use it`;
 
+// Users rarely look further down the results
+const firstResultCount = 4;
+
 const fail: (message: string) => never = (message) => {
     console.error(message);
     process.exit(1);
@@ -144,9 +147,11 @@ const scoreGeocoder = async (
             rankResults((result) => {
                 return result.places.map((place) => place.position);
             }),
+            firstResultCount,
         ),
         rawScore: summarizeRanks(
             rankResults((result) => readRawPositions(result.rawResponse)),
+            firstResultCount,
         ),
     };
 };
@@ -169,7 +174,15 @@ const printScores = (allScores: { name: string; scores: GeocoderScores }[]) => {
                             score.foundFirstCount,
                             score.queryCount,
                         ),
+                        [`found in first ${firstResultCount}`]: formatShare(
+                            score.foundAmongFirstCount,
+                            score.queryCount,
+                        ),
                         found: formatShare(score.foundCount, score.queryCount),
+                        [`raw found in first ${firstResultCount}`]: formatShare(
+                            rawScore.foundAmongFirstCount,
+                            rawScore.queryCount,
+                        ),
                         'raw found': formatShare(
                             rawScore.foundCount,
                             rawScore.queryCount,
