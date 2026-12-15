@@ -53,11 +53,12 @@ yarn benchmark <queries.csv>
 
 A relative path to the CSV starts from this folder.
 
-| Option                    | Default | Meaning                                                                                 |
-| ------------------------- | ------- | --------------------------------------------------------------------------------------- |
-| `--max-distance <meters>` | `100`   | How far a place can be from where the searched place really is, and still be it         |
-| `--top <counts>`          | `1,4`   | Scores the searches whose place is among the first n results, for each n, like `1,4,10` |
-| `--with-language`         | Off     | Searches with the `language` column, to compare with the searches without it            |
+| Option                    | Default | Meaning                                                                                          |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `--max-distance <meters>` | `100`   | How far a place can be from where the searched place really is, and still be it                  |
+| `--top <counts>`          | `1,4`   | Scores the searches whose place is among the first n results, for each n, like `1,4,10`          |
+| `--with-language`         | Off     | Searches with the `language` column, to compare with the searches without it                     |
+| `--with-focus`            | Off     | Searches with the `focus_lat` and `focus_lng` columns, to compare with the searches without them |
 
 ### Results
 
@@ -74,11 +75,13 @@ For each geocoder, the share of queries with a result within the max distance of
 
 The CSV has a header, and a row per query:
 
-| Column     | Required | Meaning                                       | Example               |
-| ---------- | -------- | --------------------------------------------- | --------------------- |
-| `query`    | Yes      | What was searched                             | `Main Street Library` |
-| `lat`      | Yes      | The latitude of the searched place            | `45.5`                |
-| `lng`      | Yes      | The longitude of the searched place           | `-73.6`               |
-| `language` | No       | The language the search was made in, as a tag | `fr-CA`               |
+| Column      | Required             | Meaning                                             | Example               |
+| ----------- | -------------------- | --------------------------------------------------- | --------------------- |
+| `query`     | Yes                  | What was searched                                   | `Main Street Library` |
+| `lat`       | Yes                  | The latitude of the searched place                  | `45.5`                |
+| `lng`       | Yes                  | The longitude of the searched place                 | `-73.6`               |
+| `language`  | No                   | The language the search was made in, as a tag       | `fr-CA`               |
+| `focus_lat` | No, with `focus_lng` | The latitude of where the places closer come first  | `45.5`                |
+| `focus_lng` | No, with `focus_lat` | The longitude of where the places closer come first | `-73.6`               |
 
 A file with an invalid row is refused, before any search.

@@ -16,7 +16,7 @@ const defaultMaxDistanceMeters = 100;
 const defaultTopCounts = [1, 4];
 
 const usage = `Usage: yarn benchmark <queries.csv> [--max-distance <meters>]
-                      [--top <counts>] [--with-language]
+                      [--top <counts>] [--with-language] [--with-focus]
 
 See the geocoder package's README for the CSV's columns and the options.`;
 
@@ -35,6 +35,7 @@ const readOptions = () => {
             },
             top: { type: 'string', default: defaultTopCounts.join(',') },
             'with-language': { type: 'boolean' },
+            'with-focus': { type: 'boolean' },
         },
     });
     const [queriesPath] = positionals;
@@ -55,7 +56,10 @@ const readOptions = () => {
         queriesPath,
         maxDistanceMeters,
         topCounts,
-        isWithLanguage: options['with-language'] ?? false,
+        searchColumns: {
+            isWithLanguage: options['with-language'] ?? false,
+            isWithFocus: options['with-focus'] ?? false,
+        },
     };
 };
 
@@ -73,7 +77,13 @@ const findBenchmarkedGeocoders = (config: Config) => {
     return benchmarkedGeocoders;
 };
 
-const readQueries = (queriesPath: string, isWithLanguage: boolean) => {
+// What the searches use of the CSV's optional columns
+interface SearchColumns {
+    isWithLanguage: boolean;
+    isWithFocus: boolean;
+}
+
+const readQueries = (queriesPath: string, searchColumns: SearchColumns) => {
     const parsedQueries = parseQueries(readFileSync(queriesPath, 'utf8'));
     if (!parsedQueries.isOk) {
         return fail(parsedQueries.error);
@@ -81,14 +91,16 @@ const readQueries = (queriesPath: string, isWithLanguage: boolean) => {
     if (parsedQueries.value.length === 0) {
         return fail('The CSV has no queries');
     }
-    if (!isWithLanguage) {
-        return parsedQueries.value;
-    }
+    const { isWithLanguage, isWithFocus } = searchColumns;
     return parsedQueries.value.map((query) => {
-        return {
-            ...query,
-            search: { ...query.search, language: query.language },
-        };
+        const search = { ...query.search };
+        if (isWithLanguage) {
+            search.language = query.language;
+        }
+        if (isWithFocus) {
+            search.focus = query.focus;
+        }
+        return { ...query, search };
     });
 };
 
@@ -215,17 +227,18 @@ const printScores = (
 };
 
 const main = async () => {
-    const { queriesPath, maxDistanceMeters, topCounts, isWithLanguage } =
+    const { queriesPath, maxDistanceMeters, topCounts, searchColumns } =
         readOptions();
     const config = readConfig();
     const benchmarkedGeocoders = findBenchmarkedGeocoders(config);
-    const queries = readQueries(queriesPath, isWithLanguage);
+    const queries = readQueries(queriesPath, searchColumns);
     const { server, origin } = await startProxyServer(config);
     try {
         printSettings([
             ['Max distance', `${maxDistanceMeters} m`],
             ['Top', topCounts.join(', ')],
-            ['Language', isWithLanguage ? 'used' : 'not used'],
+            ['Language', searchColumns.isWithLanguage ? 'used' : 'not used'],
+            ['Focus', searchColumns.isWithFocus ? 'used' : 'not used'],
         ]);
         console.log(`Searching with ${benchmarkedGeocoders.length} geocoders…`);
         const allScores = await Promise.all(

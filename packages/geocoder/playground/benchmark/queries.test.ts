@@ -28,6 +28,18 @@ it('reads the language, when a row has one', () => {
     });
 });
 
+it('reads the focus, when a row has one', () => {
+    const csvText = [
+        'query,lat,lng,focus_lat,focus_lng',
+        'text,2,1,4,3',
+        'text,2,1,,',
+    ].join('\n');
+    expect(parseQueries(csvText)).toMatchObject({
+        isOk: true,
+        value: [{ focus: { lng: 3, lat: 4 } }, { focus: undefined }],
+    });
+});
+
 it.each([
     ['no text', ',2,1'],
     ['a blank text', '  ,2,1'],
@@ -37,6 +49,14 @@ it.each([
     ['a longitude out of range', 'text,2,181'],
 ])('fails on a row with %s', (_problem, row) => {
     const csvText = ['query,lat,lng', 'text,2,1', row].join('\n');
+    expect(parseQueries(csvText)).toMatchObject({ isOk: false });
+});
+
+it.each([
+    ['a focus latitude without its longitude', 'text,2,1,4,'],
+    ['a focus latitude out of range', 'text,2,1,95,3'],
+])('fails on a row with %s', (_problem, row) => {
+    const csvText = ['query,lat,lng,focus_lat,focus_lng', row].join('\n');
     expect(parseQueries(csvText)).toMatchObject({ isOk: false });
 });
 
