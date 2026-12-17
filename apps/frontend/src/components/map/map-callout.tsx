@@ -1,10 +1,11 @@
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { Marker } from '@vis.gl/react-maplibre';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type * as Utils from 'utils';
 
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { useElementInView } from '@/hooks/map/use-element-in-view';
 import { useScreenOffset } from '@/hooks/map/use-screen-offset';
 import { cn } from '@/lib/utils';
 import { isLongPress } from '@/utils/long-press';
@@ -74,7 +75,11 @@ export const MapCallout = ({
     body,
     footer,
 }: MapCalloutProps) => {
-    const labelOffset = useScreenOffset(position.anchor, position.label);
+    const [labelElement, setLabelElement] = useState<HTMLDivElement | null>(
+        null,
+    );
+    const labelPosition = useElementInView(position.label, labelElement);
+    const labelOffset = useScreenOffset(position.anchor, labelPosition);
     const isDragging = useRef(false);
     // Null unless pressed by a mouse or finger: keyboard clicks aren't long presses
     const pressStartedAt = useRef<number | null>(null);
@@ -116,8 +121,8 @@ export const MapCallout = ({
                 </div>
             </Marker>
             <Marker
-                longitude={position.label.lng}
-                latitude={position.label.lat}
+                longitude={labelPosition.lng}
+                latitude={labelPosition.lat}
                 style={{ zIndex: markerStacking.label + stackOrder }}
                 draggable
                 onDragStart={() => {
@@ -159,6 +164,7 @@ export const MapCallout = ({
                 <Collapsible
                     open={expanded}
                     ref={(element) => {
+                        setLabelElement(element);
                         stopDoubleClickReachingMap(element);
                     }}
                     onPointerDown={() => {

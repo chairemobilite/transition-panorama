@@ -36,7 +36,7 @@ const labelGap = 0.1;
 // Once the OD pair is closer on screen than this part of the map's smaller side,
 // labels keep their distances on screen rather than on the map, as they don't
 // shrink when zoomed out
-const minOdPairMapFraction = 1;
+const minOdPairMapFraction = 0.3;
 // Below this, the OD pair is too close on screen for its callouts
 const minCalloutsOdPairPixels = 150;
 
