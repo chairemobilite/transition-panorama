@@ -1,2 +1,3 @@
 coverage
 playground/config.yaml
+playground/web/src/app/routeTree.gen.ts

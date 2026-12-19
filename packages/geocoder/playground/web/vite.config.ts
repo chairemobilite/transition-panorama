@@ -1,5 +1,8 @@
+import { fileURLToPath } from 'node:url';
+
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -35,6 +38,17 @@ export default defineConfig(() => {
     const config = readConfig();
     return {
         plugins: [
+            // Before the React plugin, as TanStack Router requires
+            tanstackRouter({
+                target: 'react',
+                autoCodeSplitting: true,
+                routesDirectory: fileURLToPath(
+                    new URL('src/app/routes', import.meta.url),
+                ),
+                generatedRouteTree: fileURLToPath(
+                    new URL('src/app/routeTree.gen.ts', import.meta.url),
+                ),
+            }),
             react(),
             babel({ presets: [reactCompilerPreset()] }),
             tailwindcss(),

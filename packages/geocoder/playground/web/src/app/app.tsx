@@ -1,11 +1,10 @@
-import GeocoderComparison from '../features/geocoder-comparison/components/geocoder-comparison';
-
 import { AppProvider } from './provider';
+import { AppRouter } from './router';
 
 const App = () => {
     return (
         <AppProvider>
-            <GeocoderComparison />
+            <AppRouter />
         </AppProvider>
     );
 };
