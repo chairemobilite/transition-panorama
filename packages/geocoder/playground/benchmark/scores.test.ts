@@ -1,7 +1,8 @@
 import { destination } from '@turf/turf';
+import type * as Utils from 'utils';
 import { describe, expect, it } from 'vitest';
 
-import { findRank, summarizeRanks } from './scores';
+import { findRank, rankSearchCaseResult, summarizeRanks } from './scores';
 
 const maxDistanceMeters = 10;
 
@@ -53,6 +54,32 @@ describe('findRank', () => {
     it('takes a result within the given distance as the searched place', () => {
         expect(findRank([farPosition], expectedPosition, 30)).toBe(1);
     });
+});
+
+// A GeoJSON answer with a result at each position, in their order
+const createRawResponse = (positions: Utils.LngLat[]) => {
+    return {
+        features: positions.map((position) => {
+            return {
+                geometry: { coordinates: [position.lng, position.lat] },
+            };
+        }),
+    };
+};
+
+const createPlace = (position: Utils.LngLat) => {
+    return { id: 'id', label: 'label', position };
+};
+
+it('ranks the places and the raw results of a search case apart', () => {
+    const searchCase = { text: 'text', expectedPosition };
+    const placeSearchResult = {
+        places: [createPlace(nearPosition)],
+        rawResponse: createRawResponse([farPosition, nearPosition]),
+    };
+    expect(
+        rankSearchCaseResult(searchCase, placeSearchResult, maxDistanceMeters),
+    ).toEqual({ rank: 1, rawRank: 2 });
 });
 
 it('counts the search cases found in each top, and at all', () => {

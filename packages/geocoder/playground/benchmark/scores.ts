@@ -1,6 +1,18 @@
 import { distance } from '@turf/turf';
 import type * as Utils from 'utils';
 
+import type { PlaceSearchResult } from './place-search-result';
+import { readRawPositions } from './raw-positions';
+import type { SearchCase } from './search-case';
+
+export interface SearchCaseRanks {
+    // Among the places the geocoder gives
+    rank: number | null;
+    // Among the results as the service answered them, before they were made
+    // into places
+    rawRank: number | null;
+}
+
 export interface Score {
     searchCaseCount: number;
     // The search cases with the searched place among their first places, for
@@ -42,6 +54,31 @@ export const findRank = (
         );
     });
     return index === -1 ? null : index + 1;
+};
+
+/**
+ * @param maxDistanceMeters How far a result can be from the expected position
+ * and still be the searched place
+ */
+export const rankSearchCaseResult = (
+    searchCase: SearchCase,
+    placeSearchResult: PlaceSearchResult,
+    maxDistanceMeters: number,
+): SearchCaseRanks => {
+    const { places, rawResponse } = placeSearchResult;
+    const placePositions = places.map((place) => place.position);
+    return {
+        rank: findRank(
+            placePositions,
+            searchCase.expectedPosition,
+            maxDistanceMeters,
+        ),
+        rawRank: findRank(
+            readRawPositions(rawResponse),
+            searchCase.expectedPosition,
+            maxDistanceMeters,
+        ),
+    };
 };
 
 /**

@@ -5,8 +5,11 @@ import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
 import { runPlaceSearch } from '../benchmark/place-search-result';
-import { readRawPositions } from '../benchmark/raw-positions';
-import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
+import {
+    rankSearchCaseResult,
+    type Score,
+    summarizeRanks,
+} from '../benchmark/scores';
 import {
     createPlaceSearch,
     type SearchCase,
@@ -141,20 +144,13 @@ const scoreGeocoder = async (
             createGeocoderWith,
             createPlaceSearch(searchCase, searchOptions),
         );
-        ranks.push(
-            findRank(
-                result.places.map((place) => place.position),
-                searchCase.expectedPosition,
-                maxDistanceMeters,
-            ),
+        const { rank, rawRank } = rankSearchCaseResult(
+            searchCase,
+            result,
+            maxDistanceMeters,
         );
-        rawRanks.push(
-            findRank(
-                readRawPositions(result.rawResponse),
-                searchCase.expectedPosition,
-                maxDistanceMeters,
-            ),
-        );
+        ranks.push(rank);
+        rawRanks.push(rawRank);
     }
     return {
         score: summarizeRanks(ranks, topCounts),
