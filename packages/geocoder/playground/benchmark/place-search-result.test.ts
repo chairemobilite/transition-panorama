@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import type { Geocoder, GeocoderOptions } from '../../src';
 
-import { runPlaceSearch } from './searches';
+import { runPlaceSearch } from './place-search-result';
 
 // Finds one place named like the text, from a raw answer holding the text
 const createGeocoder = (options: GeocoderOptions): Geocoder => {

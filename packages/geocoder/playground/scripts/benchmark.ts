@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
+import { runPlaceSearch } from '../benchmark/place-search-result';
 import { readRawPositions } from '../benchmark/raw-positions';
 import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
 import {
@@ -12,7 +13,6 @@ import {
     type SearchOptions,
 } from '../benchmark/search-case';
 import { parseSearchCases } from '../benchmark/search-cases-csv';
-import { runPlaceSearch } from '../benchmark/searches';
 import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
 
