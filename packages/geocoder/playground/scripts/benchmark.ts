@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-import type * as Utils from 'utils';
 import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
 import { readRawPositions } from '../benchmark/raw-positions';
 import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
-import type { SearchCase, SearchOptions } from '../benchmark/search-case';
+import {
+    createPlaceSearch,
+    type SearchCase,
+    type SearchOptions,
+} from '../benchmark/search-case';
 import { parseSearchCases } from '../benchmark/search-cases-csv';
-import { type SearchResult, runSearchCases } from '../benchmark/searches';
+import { runPlaceSearch } from '../benchmark/searches';
 import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
 
@@ -129,35 +132,33 @@ const scoreGeocoder = async (
     maxDistanceMeters: number,
     topCounts: number[],
 ): Promise<GeocoderScores> => {
-    const results = await runSearchCases(
-        createGeocoderWith,
-        searchCases,
-        searchOptions,
-    );
-    const rankResults = (
-        readPositions: (result: SearchResult) => Utils.LngLat[],
-    ) => {
-        return searchCases.map((searchCase, index) => {
-            const result = results.at(index);
-            return findRank(
-                // Never empty, only for the types
-                result ? readPositions(result) : [],
+    const ranks: (number | null)[] = [];
+    const rawRanks: (number | null)[] = [];
+    // One after the other. Simple, and less likely to overload the geocoders,
+    // already searching side by side, probably on the same machine.
+    for (const searchCase of searchCases) {
+        const result = await runPlaceSearch(
+            createGeocoderWith,
+            createPlaceSearch(searchCase, searchOptions),
+        );
+        ranks.push(
+            findRank(
+                result.places.map((place) => place.position),
                 searchCase.expectedPosition,
                 maxDistanceMeters,
-            );
-        });
-    };
+            ),
+        );
+        rawRanks.push(
+            findRank(
+                readRawPositions(result.rawResponse),
+                searchCase.expectedPosition,
+                maxDistanceMeters,
+            ),
+        );
+    }
     return {
-        score: summarizeRanks(
-            rankResults((result) => {
-                return result.places.map((place) => place.position);
-            }),
-            topCounts,
-        ),
-        rawScore: summarizeRanks(
-            rankResults((result) => readRawPositions(result.rawResponse)),
-            topCounts,
-        ),
+        score: summarizeRanks(ranks, topCounts),
+        rawScore: summarizeRanks(rawRanks, topCounts),
     };
 };
 
