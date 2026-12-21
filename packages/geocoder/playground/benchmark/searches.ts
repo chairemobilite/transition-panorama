@@ -4,7 +4,7 @@ import {
     createPlaceSearch,
     type SearchCase,
     type SearchOptions,
-} from './queries';
+} from './search-case';
 
 export interface SearchResult {
     places: Place[];

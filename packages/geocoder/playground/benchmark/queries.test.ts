@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { createPlaceSearch, parseSearchCases } from './queries';
+import { parseSearchCases } from './queries';
 
 it('reads the text and the expected position', () => {
     const csvText = ['query,lat,lng', 'text,2,1'].join('\n');
@@ -64,33 +64,4 @@ it.each([
 it('fails on a row with a language that is not a language tag', () => {
     const csvText = ['query,lat,lng,language', 'text,2,1,fr_CA'].join('\n');
     expect(parseSearchCases(csvText)).toMatchObject({ isOk: false });
-});
-
-const searchCase = {
-    text: 'text',
-    language: 'fr-CA',
-    focus: { lng: 3, lat: 4 },
-    expectedPosition: { lng: 1, lat: 2 },
-};
-
-it('searches with the text only, unless asked', () => {
-    expect(
-        createPlaceSearch(searchCase, {
-            isWithLanguage: false,
-            isWithFocus: false,
-        }),
-    ).toEqual({ text: 'text', language: undefined, focus: undefined });
-});
-
-it('searches with the language and the focus, when asked', () => {
-    expect(
-        createPlaceSearch(searchCase, {
-            isWithLanguage: true,
-            isWithFocus: true,
-        }),
-    ).toEqual({
-        text: 'text',
-        language: 'fr-CA',
-        focus: { lng: 3, lat: 4 },
-    });
 });
