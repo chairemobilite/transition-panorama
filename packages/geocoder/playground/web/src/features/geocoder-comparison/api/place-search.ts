@@ -2,6 +2,7 @@ import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import type * as Utils from 'utils';
 
 import { createGeocoder, type PlaceSearch } from '../../../../../../src';
+import { runPlaceSearch } from '../../../../../benchmark/place-search-result';
 import type { GeocoderConfig } from '../../../config/config';
 import {
     matchPlaces,
@@ -13,18 +14,14 @@ const fetchPlaceSearch = async (
     geocoderConfig: GeocoderConfig,
     search: PlaceSearch,
 ): Promise<SearchResults> => {
-    let response: unknown;
-    const geocoder = createGeocoder(
-        geocoderConfig.providerName,
-        geocoderConfig.url,
-        {
-            onResponse: (data) => {
-                response = data;
-            },
-        },
-    );
-    const places = await geocoder.searchPlaces(search);
-    const rawGroups = rawGroupFinders[geocoderConfig.providerName](response);
+    const { places, rawResponse } = await runPlaceSearch((options) => {
+        return createGeocoder(
+            geocoderConfig.providerName,
+            geocoderConfig.url,
+            options,
+        );
+    }, search);
+    const rawGroups = rawGroupFinders[geocoderConfig.providerName](rawResponse);
     return matchPlaces(rawGroups, places);
 };
 
