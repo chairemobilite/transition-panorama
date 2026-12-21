@@ -55,9 +55,9 @@ describe('findRank', () => {
     });
 });
 
-it('counts the queries found in each top, and at all', () => {
+it('counts the search cases found in each top, and at all', () => {
     expect(summarizeRanks([1, 2, 3, null, 1], [1, 2])).toEqual({
-        queryCount: 5,
+        searchCaseCount: 5,
         foundInTopCounts: [2, 3],
         foundCount: 4,
     });

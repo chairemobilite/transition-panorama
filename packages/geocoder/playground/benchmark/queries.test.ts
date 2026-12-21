@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 
-import { parseQueries } from './queries';
+import { parseSearchCases } from './queries';
 
 it('reads the text and the expected position', () => {
     const csvText = ['query,lat,lng', 'text,2,1'].join('\n');
-    expect(parseQueries(csvText)).toEqual({
+    expect(parseSearchCases(csvText)).toEqual({
         isOk: true,
         value: [
             {
@@ -22,7 +22,7 @@ it('reads the language, when a row has one', () => {
         'text,2,1,fr-CA',
         'text,2,1,',
     ].join('\n');
-    expect(parseQueries(csvText)).toMatchObject({
+    expect(parseSearchCases(csvText)).toMatchObject({
         isOk: true,
         value: [{ language: 'fr-CA' }, { language: undefined }],
     });
@@ -34,7 +34,7 @@ it('reads the focus, when a row has one', () => {
         'text,2,1,4,3',
         'text,2,1,,',
     ].join('\n');
-    expect(parseQueries(csvText)).toMatchObject({
+    expect(parseSearchCases(csvText)).toMatchObject({
         isOk: true,
         value: [{ focus: { lng: 3, lat: 4 } }, { focus: undefined }],
     });
@@ -49,7 +49,7 @@ it.each([
     ['a longitude out of range', 'text,2,181'],
 ])('fails on a row with %s', (_problem, row) => {
     const csvText = ['query,lat,lng', 'text,2,1', row].join('\n');
-    expect(parseQueries(csvText)).toMatchObject({ isOk: false });
+    expect(parseSearchCases(csvText)).toMatchObject({ isOk: false });
 });
 
 it.each([
@@ -57,10 +57,10 @@ it.each([
     ['a focus latitude out of range', 'text,2,1,95,3'],
 ])('fails on a row with %s', (_problem, row) => {
     const csvText = ['query,lat,lng,focus_lat,focus_lng', row].join('\n');
-    expect(parseQueries(csvText)).toMatchObject({ isOk: false });
+    expect(parseSearchCases(csvText)).toMatchObject({ isOk: false });
 });
 
 it('fails on a row with a language that is not a language tag', () => {
     const csvText = ['query,lat,lng,language', 'text,2,1,fr_CA'].join('\n');
-    expect(parseQueries(csvText)).toMatchObject({ isOk: false });
+    expect(parseSearchCases(csvText)).toMatchObject({ isOk: false });
 });

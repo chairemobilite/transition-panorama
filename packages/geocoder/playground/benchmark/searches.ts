@@ -1,6 +1,6 @@
 import type { Geocoder, GeocoderOptions, Place } from '../../src';
 
-import type { Query } from './queries';
+import type { SearchCase } from './queries';
 
 export interface SearchResult {
     places: Place[];
@@ -8,10 +8,10 @@ export interface SearchResult {
     rawResponse: unknown;
 }
 
-// One query after the other, in their order
-export const searchQueries = async (
+// One search case after the other, in their order
+export const runSearchCases = async (
     createGeocoder: (options: GeocoderOptions) => Geocoder,
-    queries: Query[],
+    searchCases: SearchCase[],
 ): Promise<SearchResult[]> => {
     let rawResponse: unknown;
     const geocoder = createGeocoder({
@@ -20,8 +20,8 @@ export const searchQueries = async (
         },
     });
     const results: SearchResult[] = [];
-    for (const query of queries) {
-        const places = await geocoder.searchPlaces(query.search);
+    for (const searchCase of searchCases) {
+        const places = await geocoder.searchPlaces(searchCase.search);
         results.push({ places, rawResponse });
     }
     return results;

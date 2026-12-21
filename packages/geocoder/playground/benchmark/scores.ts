@@ -2,11 +2,11 @@ import { distance } from '@turf/turf';
 import type * as Utils from 'utils';
 
 export interface Score {
-    queryCount: number;
-    // The queries with the searched place among their first places, for each
-    // of the given counts, in their order
+    searchCaseCount: number;
+    // The search cases with the searched place among their first places, for
+    // each of the given counts, in their order
     foundInTopCounts: number[];
-    // The queries with the searched place among their places
+    // The search cases with the searched place among their places
     foundCount: number;
 }
 
@@ -45,7 +45,7 @@ export const findRank = (
 };
 
 /**
- * The score of the queries with these ranks
+ * The score of the search cases with these ranks
  * @param topCounts How many first places to look among, like 1 and 4
  */
 export const summarizeRanks = (
@@ -53,7 +53,7 @@ export const summarizeRanks = (
     topCounts: number[],
 ): Score => {
     return {
-        queryCount: ranks.length,
+        searchCaseCount: ranks.length,
         foundInTopCounts: topCounts.map((topCount) => {
             return ranks.filter((rank) => rank !== null && rank <= topCount)
                 .length;

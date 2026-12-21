@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { LanguageTag, PlaceSearch } from '../../src';
 
-export interface Query {
+export interface SearchCase {
     search: PlaceSearch;
     expectedPosition: Utils.LngLat;
     // The language the search was made in
@@ -45,7 +45,7 @@ const createFocus = (row: Row): Utils.LngLat | undefined => {
     return { lng: row.focus_lng, lat: row.focus_lat };
 };
 
-const createQuery = (row: Row): Query => {
+const createSearchCase = (row: Row): SearchCase => {
     return {
         search: { text: row.query },
         expectedPosition: { lng: row.lng, lat: row.lat },
@@ -54,11 +54,11 @@ const createQuery = (row: Row): Query => {
     };
 };
 
-export const parseQueries = (
+export const parseSearchCases = (
     csvText: string,
-): Utils.Result<Query[], string> => {
+): Utils.Result<SearchCase[], string> => {
     // Not streamed: the files are expected to be small, and validating them
-    // first finds the invalid rows before any time is spent on queries.
+    // first finds the invalid rows before any time is spent searching.
     const { data: rows } = Papa.parse(csvText, {
         header: true,
         skipEmptyLines: true,
@@ -67,5 +67,5 @@ export const parseQueries = (
     if (!result.success) {
         return Utils.err(z.prettifyError(result.error));
     }
-    return Utils.ok(result.data.map(createQuery));
+    return Utils.ok(result.data.map(createSearchCase));
 };

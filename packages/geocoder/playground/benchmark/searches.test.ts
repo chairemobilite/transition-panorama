@@ -2,11 +2,11 @@ import { expect, it } from 'vitest';
 
 import type { Geocoder, GeocoderOptions } from '../../src';
 
-import { searchQueries } from './searches';
+import { runSearchCases } from './searches';
 
 const position = { lng: 1, lat: 2 };
 
-const createQuery = (text: string) => {
+const createSearchCase = (text: string) => {
     return { search: { text }, expectedPosition: position };
 };
 
@@ -27,10 +27,10 @@ const createGeocoder = (options: GeocoderOptions): Geocoder => {
     };
 };
 
-it('gives the places and the raw answer of each query, in their order', async () => {
-    const results = await searchQueries(createGeocoder, [
-        createQuery('text'),
-        createQuery('other text'),
+it('gives the places and the raw answer of each search case, in their order', async () => {
+    const results = await runSearchCases(createGeocoder, [
+        createSearchCase('text'),
+        createSearchCase('other text'),
     ]);
     expect(results).toMatchObject([
         { places: [{ label: 'text' }], rawResponse: { text: 'text' } },

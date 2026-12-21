@@ -5,17 +5,17 @@ import type * as Utils from 'utils';
 import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
-import { parseQueries, type Query } from '../benchmark/queries';
+import { parseSearchCases, type SearchCase } from '../benchmark/queries';
 import { readRawPositions } from '../benchmark/raw-positions';
 import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
-import { type SearchResult, searchQueries } from '../benchmark/searches';
+import { type SearchResult, runSearchCases } from '../benchmark/searches';
 import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
 
 const defaultMaxDistanceMeters = 100;
 const defaultTopCounts = [1, 4];
 
-const usage = `Usage: yarn benchmark <queries.csv> [--max-distance <meters>]
+const usage = `Usage: yarn benchmark <search-cases.csv> [--max-distance <meters>]
                       [--top <counts>] [--with-language] [--with-focus]
 
 See the geocoder package's README for the CSV's columns and the options.`;
@@ -38,13 +38,13 @@ const readOptions = () => {
             'with-focus': { type: 'boolean' },
         },
     });
-    const [queriesPath] = positionals;
+    const [searchCasesPath] = positionals;
     const maxDistanceMeters = Number(options['max-distance']);
     const topCounts = [...new Set(options.top.split(',').map(Number))].sort(
         (a, b) => a - b,
     );
     if (
-        queriesPath === undefined ||
+        searchCasesPath === undefined ||
         !(maxDistanceMeters > 0) ||
         !topCounts.every((topCount) => {
             return Number.isInteger(topCount) && topCount >= 1;
@@ -53,7 +53,7 @@ const readOptions = () => {
         return fail(usage);
     }
     return {
-        queriesPath,
+        searchCasesPath,
         maxDistanceMeters,
         topCounts,
         searchColumns: {
@@ -83,24 +83,29 @@ interface SearchColumns {
     isWithFocus: boolean;
 }
 
-const readQueries = (queriesPath: string, searchColumns: SearchColumns) => {
-    const parsedQueries = parseQueries(readFileSync(queriesPath, 'utf8'));
-    if (!parsedQueries.isOk) {
-        return fail(parsedQueries.error);
+const readSearchCases = (
+    searchCasesPath: string,
+    searchColumns: SearchColumns,
+) => {
+    const parsedSearchCases = parseSearchCases(
+        readFileSync(searchCasesPath, 'utf8'),
+    );
+    if (!parsedSearchCases.isOk) {
+        return fail(parsedSearchCases.error);
     }
-    if (parsedQueries.value.length === 0) {
-        return fail('The CSV has no queries');
+    if (parsedSearchCases.value.length === 0) {
+        return fail('The CSV has no search cases');
     }
     const { isWithLanguage, isWithFocus } = searchColumns;
-    return parsedQueries.value.map((query) => {
-        const search = { ...query.search };
+    return parsedSearchCases.value.map((searchCase) => {
+        const search = { ...searchCase.search };
         if (isWithLanguage) {
-            search.language = query.language;
+            search.language = searchCase.language;
         }
         if (isWithFocus) {
-            search.focus = query.focus;
+            search.focus = searchCase.focus;
         }
-        return { ...query, search };
+        return { ...searchCase, search };
     });
 };
 
@@ -137,20 +142,20 @@ interface GeocoderScores {
 
 const scoreGeocoder = async (
     createGeocoderWith: (options: GeocoderOptions) => Geocoder,
-    queries: Query[],
+    searchCases: SearchCase[],
     maxDistanceMeters: number,
     topCounts: number[],
 ): Promise<GeocoderScores> => {
-    const results = await searchQueries(createGeocoderWith, queries);
+    const results = await runSearchCases(createGeocoderWith, searchCases);
     const rankResults = (
         readPositions: (result: SearchResult) => Utils.LngLat[],
     ) => {
-        return queries.map((query, index) => {
+        return searchCases.map((searchCase, index) => {
             const result = results.at(index);
             return findRank(
                 // Never empty, only for the types
                 result ? readPositions(result) : [],
-                query.expectedPosition,
+                searchCase.expectedPosition,
                 maxDistanceMeters,
             );
         });
@@ -200,12 +205,15 @@ const printScores = (
                         formatShare(
                             // Never missing, only for the types
                             score.foundInTopCounts.at(index) ?? 0,
-                            score.queryCount,
+                            score.searchCaseCount,
                         ),
                     ];
                 }),
             ),
-            [`${prefix}found`]: formatShare(score.foundCount, score.queryCount),
+            [`${prefix}found`]: formatShare(
+                score.foundCount,
+                score.searchCaseCount,
+            ),
         };
     };
     console.table(
@@ -216,7 +224,7 @@ const printScores = (
                 return [
                     name,
                     {
-                        queries: score.queryCount,
+                        'search cases': score.searchCaseCount,
                         ...formatColumns(score, ''),
                         ...formatColumns(rawScore, 'raw '),
                     },
@@ -227,11 +235,11 @@ const printScores = (
 };
 
 const main = async () => {
-    const { queriesPath, maxDistanceMeters, topCounts, searchColumns } =
+    const { searchCasesPath, maxDistanceMeters, topCounts, searchColumns } =
         readOptions();
     const config = readConfig();
     const benchmarkedGeocoders = findBenchmarkedGeocoders(config);
-    const queries = readQueries(queriesPath, searchColumns);
+    const searchCases = readSearchCases(searchCasesPath, searchColumns);
     const { server, origin } = await startProxyServer(config);
     try {
         printSettings([
@@ -252,7 +260,7 @@ const main = async () => {
                             options,
                         );
                     },
-                    queries,
+                    searchCases,
                     maxDistanceMeters,
                     topCounts,
                 );

@@ -48,7 +48,7 @@ It sends many requests, so only to the geocoders with `isBenchmarked: true` in `
 instances.
 
 ```sh
-yarn benchmark <queries.csv>
+yarn benchmark <search-cases.csv>
 ```
 
 A relative path to the CSV starts from this folder.
@@ -62,7 +62,7 @@ A relative path to the CSV starts from this folder.
 
 ### Results
 
-For each geocoder, the share of queries with a result within the max distance of the searched place:
+For each geocoder, the share of search cases with a result within the max distance of the searched place:
 
 | Column        | Where the searched place is                                         |
 | ------------- | ------------------------------------------------------------------- |
@@ -71,9 +71,9 @@ For each geocoder, the share of queries with a result within the max distance of
 | `raw top <n>` | Among the first n results as the service gave them, before grouping |
 | `raw found`   | Among all the results as the service gave them, before grouping     |
 
-### Queries
+### Search cases
 
-The CSV has a header, and a row per query:
+The CSV has a header, and a row per search case:
 
 | Column      | Required             | Meaning                                             | Example               |
 | ----------- | -------------------- | --------------------------------------------------- | --------------------- |
