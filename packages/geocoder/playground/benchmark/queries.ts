@@ -4,14 +4,34 @@ import { z } from 'zod';
 
 import type { LanguageTag, PlaceSearch } from '../../src';
 
+// A real search, with where the searched place really is
 export interface SearchCase {
-    search: PlaceSearch;
-    expectedPosition: Utils.LngLat;
+    text: string;
     // The language the search was made in
     language?: LanguageTag | undefined;
     // Where the places closer should come first
     focus?: Utils.LngLat | undefined;
+    expectedPosition: Utils.LngLat;
 }
+
+// Which of a search case's optional fields the searches use
+export interface SearchOptions {
+    isWithLanguage: boolean;
+    isWithFocus: boolean;
+}
+
+export const createPlaceSearch = (
+    searchCase: SearchCase,
+    searchOptions: SearchOptions,
+): PlaceSearch => {
+    return {
+        text: searchCase.text,
+        language: searchOptions.isWithLanguage
+            ? searchCase.language
+            : undefined,
+        focus: searchOptions.isWithFocus ? searchCase.focus : undefined,
+    };
+};
 
 // Ensure an empty cell does not give 0
 const NumberCellSchema = z.string().trim().min(1).pipe(z.coerce.number());
@@ -47,10 +67,10 @@ const createFocus = (row: Row): Utils.LngLat | undefined => {
 
 const createSearchCase = (row: Row): SearchCase => {
     return {
-        search: { text: row.query },
-        expectedPosition: { lng: row.lng, lat: row.lat },
+        text: row.query,
         language: row.language,
         focus: createFocus(row),
+        expectedPosition: { lng: row.lng, lat: row.lat },
     };
 };
 

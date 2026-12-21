@@ -5,7 +5,11 @@ import type * as Utils from 'utils';
 import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
-import { parseSearchCases, type SearchCase } from '../benchmark/queries';
+import {
+    parseSearchCases,
+    type SearchCase,
+    type SearchOptions,
+} from '../benchmark/queries';
 import { readRawPositions } from '../benchmark/raw-positions';
 import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
 import { type SearchResult, runSearchCases } from '../benchmark/searches';
@@ -56,7 +60,7 @@ const readOptions = () => {
         searchCasesPath,
         maxDistanceMeters,
         topCounts,
-        searchColumns: {
+        searchOptions: {
             isWithLanguage: options['with-language'] ?? false,
             isWithFocus: options['with-focus'] ?? false,
         },
@@ -77,16 +81,7 @@ const findBenchmarkedGeocoders = (config: Config) => {
     return benchmarkedGeocoders;
 };
 
-// What the searches use of the CSV's optional columns
-interface SearchColumns {
-    isWithLanguage: boolean;
-    isWithFocus: boolean;
-}
-
-const readSearchCases = (
-    searchCasesPath: string,
-    searchColumns: SearchColumns,
-) => {
+const readSearchCases = (searchCasesPath: string) => {
     const parsedSearchCases = parseSearchCases(
         readFileSync(searchCasesPath, 'utf8'),
     );
@@ -96,17 +91,7 @@ const readSearchCases = (
     if (parsedSearchCases.value.length === 0) {
         return fail('The CSV has no search cases');
     }
-    const { isWithLanguage, isWithFocus } = searchColumns;
-    return parsedSearchCases.value.map((searchCase) => {
-        const search = { ...searchCase.search };
-        if (isWithLanguage) {
-            search.language = searchCase.language;
-        }
-        if (isWithFocus) {
-            search.focus = searchCase.focus;
-        }
-        return { ...searchCase, search };
-    });
+    return parsedSearchCases.value;
 };
 
 // A server with only the geocoders' proxy, to reach them as the web app does
@@ -143,10 +128,15 @@ interface GeocoderScores {
 const scoreGeocoder = async (
     createGeocoderWith: (options: GeocoderOptions) => Geocoder,
     searchCases: SearchCase[],
+    searchOptions: SearchOptions,
     maxDistanceMeters: number,
     topCounts: number[],
 ): Promise<GeocoderScores> => {
-    const results = await runSearchCases(createGeocoderWith, searchCases);
+    const results = await runSearchCases(
+        createGeocoderWith,
+        searchCases,
+        searchOptions,
+    );
     const rankResults = (
         readPositions: (result: SearchResult) => Utils.LngLat[],
     ) => {
@@ -235,18 +225,18 @@ const printScores = (
 };
 
 const main = async () => {
-    const { searchCasesPath, maxDistanceMeters, topCounts, searchColumns } =
+    const { searchCasesPath, maxDistanceMeters, topCounts, searchOptions } =
         readOptions();
     const config = readConfig();
     const benchmarkedGeocoders = findBenchmarkedGeocoders(config);
-    const searchCases = readSearchCases(searchCasesPath, searchColumns);
+    const searchCases = readSearchCases(searchCasesPath);
     const { server, origin } = await startProxyServer(config);
     try {
         printSettings([
             ['Max distance', `${maxDistanceMeters} m`],
             ['Top', topCounts.join(', ')],
-            ['Language', searchColumns.isWithLanguage ? 'used' : 'not used'],
-            ['Focus', searchColumns.isWithFocus ? 'used' : 'not used'],
+            ['Language', searchOptions.isWithLanguage ? 'used' : 'not used'],
+            ['Focus', searchOptions.isWithFocus ? 'used' : 'not used'],
         ]);
         console.log(`Searching with ${benchmarkedGeocoders.length} geocoders…`);
         const allScores = await Promise.all(
@@ -261,6 +251,7 @@ const main = async () => {
                         );
                     },
                     searchCases,
+                    searchOptions,
                     maxDistanceMeters,
                     topCounts,
                 );
