@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { parseSearchCases } from './queries';
+import { parseSearchCases } from './search-cases-csv';
 
 it('reads the text and the expected position', () => {
     const csvText = ['query,lat,lng', 'text,2,1'].join('\n');

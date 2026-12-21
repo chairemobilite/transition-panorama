@@ -5,10 +5,10 @@ import type * as Utils from 'utils';
 import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
-import { parseSearchCases } from '../benchmark/queries';
 import { readRawPositions } from '../benchmark/raw-positions';
 import { findRank, type Score, summarizeRanks } from '../benchmark/scores';
 import type { SearchCase, SearchOptions } from '../benchmark/search-case';
+import { parseSearchCases } from '../benchmark/search-cases-csv';
 import { type SearchResult, runSearchCases } from '../benchmark/searches';
 import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
