@@ -2,36 +2,50 @@
 
 Tools to try the geocoders. They're for development only: nothing builds them, and the package doesn't export them.
 
+## Config
+
+Both tools read `config.yaml`, whose schema, in [./config.ts](./config.ts), describes each field, with its default and
+limits. To make it, copy the example config, from the package folder, then edit it:
+
+```sh
+cp playground/config.example.yaml playground/config.yaml
+```
+
 ## Comparison tool
 
 A page to compare what the geocoders find, in [./web/](./web/).
 
-To run it:
+### Running
 
-1. Copy the example config, from the package folder:
+1. Make the [config](#config).
 
-    ```sh
-    cp playground/config.example.yaml playground/config.yaml
-    ```
-
-2. List the geocoders to compare in `config.yaml`.
-
-3. Run the tool from the package folder, and open the address it shows:
+2. Run the tool, from the package folder:
 
     ```sh
     yarn dev
     ```
 
+3. Open the address it shows.
+
 ## Benchmark
 
 A script that measures how often the geocoders find the searched place, in [./scripts/](./scripts/).
-It searches with the geocoders that have `isBatchable: true` in `config.yaml`. To run it, from the package folder:
 
-```sh
-yarn benchmark <search-cases.csv>
-```
+### Running
 
-A relative path to the CSV starts from the package folder.
+1. Make the [config](#config), with `isBatchable: true` on the geocoders to search with.
+
+2. Make a CSV of [search cases](#search-cases).
+
+3. Run the script, from the package folder:
+
+    ```sh
+    yarn benchmark <search-cases.csv>
+    ```
+
+    A relative path to the CSV starts from the package folder.
+
+### Options
 
 | Option                    | Default | Meaning                                                                                          |
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------ |

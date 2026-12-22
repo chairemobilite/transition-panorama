@@ -25,31 +25,42 @@ const MapCameraSchema = z.object({
 });
 
 const ConfigSchema = z.object({
+    // The geocoders to search with
     geocoders: z.array(
         z.object({
+            // Tells it apart from the others
             name: z.string().min(1),
+            // Photon, Pelias or Nominatim
             provider: z.enum(geocoderProviderNames),
+            // The service's base url
             url: z.url(),
+            // The least time between two searches
             throttleMs: z.number().int().positive().default(300),
             // Unchecked params for each path under the url
             params: z
                 .record(z.string(), z.record(z.string(), z.string()))
                 .default({}),
+            // Allows many searches in a row, unlike most public instances
             isBatchable: z.boolean().default(false),
         }),
     ),
+    // The focus the searches start with: places closer to it come first
     defaultFocus: LngLatSchema.optional(),
+    // The map the places are shown on
     map: z
         .object({
+            // The url of the map's style
             style: z
                 .url()
                 .default('https://tiles.openfreemap.org/styles/positron'),
+            // Where the map starts
             defaultCamera: MapCameraSchema.default({
                 center: { lng: 0, lat: 20 },
                 zoom: 1,
             }),
         })
         .prefault({}),
+    // Identifies you to the public APIs
     userAgent: z.string().min(1),
 });
 
