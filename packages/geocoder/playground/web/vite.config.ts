@@ -18,6 +18,7 @@ const createGeocoderConfigs = (config: Config): GeocoderConfig[] => {
             providerName: geocoder.provider,
             url: createProxyPath(index),
             throttleMs: geocoder.throttleMs,
+            isBatchable: geocoder.isBatchable,
         };
     });
 };

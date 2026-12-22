@@ -1,25 +1,41 @@
 import { useTable } from '@tanstack/react-table';
+import { useMemo } from 'react';
 
 import type { SearchCase } from '../../../../../benchmark/search-case';
+import type { GeocoderColumn } from '../types/geocoder-column';
 
 import {
     batchTableColumnHelper,
     batchTableFeatures,
     type BatchTableMeta,
 } from './batch-table-features';
+import { addGeocoderColumn, createGeocoderColumn } from './geocoder-column';
 import { searchCasesColumn } from './search-cases-column';
 
-// Stable, as the table recomputes its rows when they change
-const columns = batchTableColumnHelper.columns([searchCasesColumn]);
+interface BatchTableProps {
+    geocoderColumns: GeocoderColumn[];
+    meta: BatchTableMeta;
+}
+
+// Stable, as the table recomputes its rows when it changes
 const noSearchCases: SearchCase[] = [];
 
-const BatchTable = (props: BatchTableMeta) => {
-    const { searchCases, onSearchCasesLoad } = props;
+const BatchTable = (props: BatchTableProps) => {
+    const { geocoderColumns, meta } = props;
+    // Stable while the geocoder columns are, as the table recomputes its
+    // headers when they change
+    const columns = useMemo(() => {
+        return batchTableColumnHelper.columns([
+            searchCasesColumn,
+            ...geocoderColumns.map(createGeocoderColumn),
+            addGeocoderColumn,
+        ]);
+    }, [geocoderColumns]);
     const table = useTable({
         features: batchTableFeatures,
         columns,
-        data: searchCases ?? noSearchCases,
-        meta: { searchCases, onSearchCasesLoad },
+        data: meta.searchCases ?? noSearchCases,
+        meta,
     });
 
     return (

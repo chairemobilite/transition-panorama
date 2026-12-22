@@ -7,6 +7,7 @@ export interface GeocoderConfig {
     providerName: GeocoderProviderName;
     url: string;
     throttleMs: number;
+    isBatchable: boolean;
 }
 
 declare const __CONFIG__: {
