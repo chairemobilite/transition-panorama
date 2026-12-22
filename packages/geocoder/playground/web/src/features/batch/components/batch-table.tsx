@@ -5,6 +5,7 @@ import type { SearchCase } from '../../../../../benchmark/search-case';
 import {
     batchTableColumnHelper,
     batchTableFeatures,
+    type BatchTableMeta,
 } from './batch-table-features';
 import { searchCasesColumn } from './search-cases-column';
 
@@ -12,11 +13,13 @@ import { searchCasesColumn } from './search-cases-column';
 const columns = batchTableColumnHelper.columns([searchCasesColumn]);
 const noSearchCases: SearchCase[] = [];
 
-const BatchTable = () => {
+const BatchTable = (props: BatchTableMeta) => {
+    const { searchCases, onSearchCasesLoad } = props;
     const table = useTable({
         features: batchTableFeatures,
         columns,
-        data: noSearchCases,
+        data: searchCases ?? noSearchCases,
+        meta: { searchCases, onSearchCasesLoad },
     });
 
     return (
