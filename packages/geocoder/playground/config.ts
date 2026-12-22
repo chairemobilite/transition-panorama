@@ -35,9 +35,7 @@ const ConfigSchema = z.object({
             params: z
                 .record(z.string(), z.record(z.string(), z.string()))
                 .default({}),
-            // Searched by the benchmark, which sends many requests: never for
-            // public instances
-            isBenchmarked: z.boolean().default(false),
+            isBatchable: z.boolean().default(false),
         }),
     ),
     defaultFocus: LngLatSchema.optional(),

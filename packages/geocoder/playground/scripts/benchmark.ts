@@ -70,18 +70,18 @@ const readOptions = () => {
     };
 };
 
-const findBenchmarkedGeocoders = (config: Config) => {
-    const benchmarkedGeocoders = config.geocoders.flatMap(
+const findBatchableGeocoders = (config: Config) => {
+    const batchableGeocoders = config.geocoders.flatMap(
         (geocoderConfig, index) => {
-            return geocoderConfig.isBenchmarked
+            return geocoderConfig.isBatchable
                 ? [{ geocoderConfig, index }]
                 : [];
         },
     );
-    if (benchmarkedGeocoders.length === 0) {
-        return fail('No geocoder has isBenchmarked: true in config.yaml');
+    if (batchableGeocoders.length === 0) {
+        return fail('No geocoder has isBatchable: true in config.yaml');
     }
-    return benchmarkedGeocoders;
+    return batchableGeocoders;
 };
 
 const readSearchCases = (searchCasesPath: string) => {
@@ -222,7 +222,7 @@ const main = async () => {
     const { searchCasesPath, maxDistanceMeters, topCounts, searchOptions } =
         readOptions();
     const config = readConfig();
-    const benchmarkedGeocoders = findBenchmarkedGeocoders(config);
+    const batchableGeocoders = findBatchableGeocoders(config);
     const searchCases = readSearchCases(searchCasesPath);
     const { server, origin } = await startProxyServer(config);
     try {
@@ -232,10 +232,10 @@ const main = async () => {
             ['Language', searchOptions.isWithLanguage ? 'used' : 'not used'],
             ['Focus', searchOptions.isWithFocus ? 'used' : 'not used'],
         ]);
-        console.log(`Searching with ${benchmarkedGeocoders.length} geocoders…`);
+        console.log(`Searching with ${batchableGeocoders.length} geocoders…`);
         const allScores = await Promise.all(
-            benchmarkedGeocoders.map(async (benchmarkedGeocoder) => {
-                const { geocoderConfig, index } = benchmarkedGeocoder;
+            batchableGeocoders.map(async (batchableGeocoder) => {
+                const { geocoderConfig, index } = batchableGeocoder;
                 const scores = await scoreGeocoder(
                     (options) => {
                         return createGeocoder(

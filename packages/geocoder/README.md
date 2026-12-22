@@ -44,8 +44,7 @@ To run it:
 ## Benchmark
 
 A script that measures how often the geocoders find the searched place, in [./playground/scripts/](./playground/scripts/).
-It sends many requests, so only to the geocoders with `isBenchmarked: true` in `playground/config.yaml`: never public
-instances.
+It searches with the geocoders that have `isBatchable: true` in `playground/config.yaml`.
 
 ```sh
 yarn benchmark <search-cases.csv>
