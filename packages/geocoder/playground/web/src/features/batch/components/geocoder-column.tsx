@@ -1,4 +1,4 @@
-import type { HeaderContext } from '@tanstack/react-table';
+import type { CellContext, HeaderContext } from '@tanstack/react-table';
 
 import type { SearchCase } from '../../../../../benchmark/search-case';
 import { config } from '../../../config/config';
@@ -11,6 +11,7 @@ import {
 import GeocoderSelect from './geocoder-select';
 
 type BatchHeaderContext = HeaderContext<typeof batchTableFeatures, SearchCase>;
+type BatchCellContext = CellContext<typeof batchTableFeatures, SearchCase>;
 
 const batchableGeocoderConfigs = config.geocoders.filter((geocoderConfig) => {
     return geocoderConfig.isBatchable;
@@ -36,6 +37,27 @@ const GeocoderHeader = (props: BatchHeaderContext) => {
     );
 };
 
+const GeocoderCell = (props: BatchCellContext) => {
+    const columnMeta = props.column.columnDef.meta;
+    if (!columnMeta) {
+        throw new Error('A geocoder column needs the column meta');
+    }
+    const searchCaseResult = columnMeta.geocoderColumn.searchCaseResults.at(
+        props.row.index,
+    );
+    if (!searchCaseResult) {
+        return null;
+    }
+    if (!searchCaseResult.isOk) {
+        return <span className="text-red-800">{searchCaseResult.error}</span>;
+    }
+    const [firstPlace] = searchCaseResult.value.places;
+    if (!firstPlace) {
+        return <span className="text-gray-500">No places</span>;
+    }
+    return firstPlace.label;
+};
+
 const AddGeocoderHeader = (props: BatchHeaderContext) => {
     const tableMeta = props.table.options.meta;
     if (!tableMeta) {
@@ -58,6 +80,7 @@ export const createGeocoderColumn = (
     return batchTableColumnHelper.display({
         id: `geocoder-${columnIndex}`,
         header: GeocoderHeader,
+        cell: GeocoderCell,
         meta: { geocoderColumn, columnIndex },
     });
 };
