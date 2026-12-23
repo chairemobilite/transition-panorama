@@ -4,20 +4,20 @@ import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 
 import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
-import { runPlaceSearch } from '../benchmark/place-search-result';
+import { type Config, readConfig } from '../config';
+import { createProxy, createProxyPath } from '../geocoder-proxy';
+import { runPlaceSearch } from '../lib/place-search-result';
 import {
     rankSearchCaseResult,
     type Score,
     summarizeRanks,
-} from '../benchmark/scores';
+} from '../lib/scores';
 import {
     createPlaceSearch,
     type SearchCase,
     type SearchOptions,
-} from '../benchmark/search-case';
-import { parseSearchCases } from '../benchmark/search-cases-csv';
-import { type Config, readConfig } from '../config';
-import { createProxy, createProxyPath } from '../geocoder-proxy';
+} from '../lib/search-case';
+import { parseSearchCases } from '../lib/search-cases-csv';
 
 const defaultMaxDistanceMeters = 100;
 const defaultTopCounts = [1, 4];

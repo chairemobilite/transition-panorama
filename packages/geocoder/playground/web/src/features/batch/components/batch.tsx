@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type * as Utils from 'utils';
 
-import type { SearchCase } from '../../../../../benchmark/search-case';
-import { parseSearchCases } from '../../../../../benchmark/search-cases-csv';
+import type { SearchCase } from '../../../../../lib/search-case';
+import { parseSearchCases } from '../../../../../lib/search-cases-csv';
 import type { GeocoderConfig } from '../../../config/config';
 import { useBatchRun } from '../hooks/use-batch-run';
 import type { GeocoderColumn } from '../types/geocoder-column';

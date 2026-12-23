@@ -1,6 +1,6 @@
 import type { HeaderContext } from '@tanstack/react-table';
 
-import type { SearchCase } from '../../../../../benchmark/search-case';
+import type { SearchCase } from '../../../../../lib/search-case';
 import FileLoader from '../../../components/file-loader';
 
 import {

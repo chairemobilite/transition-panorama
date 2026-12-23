@@ -4,7 +4,7 @@ import {
     tableFeatures,
 } from '@tanstack/react-table';
 
-import type { SearchCase } from '../../../../../benchmark/search-case';
+import type { SearchCase } from '../../../../../lib/search-case';
 import type { GeocoderConfig } from '../../../config/config';
 import type { GeocoderColumn } from '../types/geocoder-column';
 

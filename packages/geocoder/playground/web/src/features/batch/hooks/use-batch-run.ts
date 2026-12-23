@@ -5,12 +5,12 @@ import { createGeocoder } from '../../../../../../src';
 import {
     type PlaceSearchResult,
     runPlaceSearch,
-} from '../../../../../benchmark/place-search-result';
+} from '../../../../../lib/place-search-result';
 import {
     createPlaceSearch,
     type SearchCase,
     type SearchOptions,
-} from '../../../../../benchmark/search-case';
+} from '../../../../../lib/search-case';
 import type { GeocoderConfig } from '../../../config/config';
 import type { GeocoderColumn } from '../types/geocoder-column';
 

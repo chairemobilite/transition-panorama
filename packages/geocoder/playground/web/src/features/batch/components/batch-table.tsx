@@ -1,7 +1,7 @@
 import { useTable } from '@tanstack/react-table';
 import { useMemo } from 'react';
 
-import type { SearchCase } from '../../../../../benchmark/search-case';
+import type { SearchCase } from '../../../../../lib/search-case';
 import type { GeocoderColumn } from '../types/geocoder-column';
 
 import {

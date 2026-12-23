@@ -1,6 +1,6 @@
 import type * as Utils from 'utils';
 
-import type { PlaceSearchResult } from '../../../../../benchmark/place-search-result';
+import type { PlaceSearchResult } from '../../../../../lib/place-search-result';
 import type { GeocoderConfig } from '../../../config/config';
 
 export interface GeocoderColumn {

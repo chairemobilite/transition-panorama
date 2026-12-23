@@ -1,6 +1,6 @@
 import type { CellContext, HeaderContext } from '@tanstack/react-table';
 
-import type { SearchCase } from '../../../../../benchmark/search-case';
+import type { SearchCase } from '../../../../../lib/search-case';
 import { config } from '../../../config/config';
 import type { GeocoderColumn } from '../types/geocoder-column';
 

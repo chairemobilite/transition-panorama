@@ -15,7 +15,7 @@
         "fix:lint": "eslint . --fix",
         "test": "vitest run",
         "test:coverage": "vitest run --coverage",
-        "test:coverage:benchmark": "vitest run playground/benchmark --coverage --coverage.include='playground/benchmark/**/*.ts' --coverage.exclude='**/*.test.ts'"
+        "test:coverage:playground": "vitest run playground --coverage --coverage.include='playground/**/*.{ts,tsx}' --coverage.exclude='**/*.test.ts'"
     },
     "prettier": "dev-config/prettier",
     "exports": {
