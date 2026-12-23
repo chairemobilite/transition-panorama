@@ -29,7 +29,7 @@ describe('findRank', () => {
     it('ranks the searched place first', () => {
         expect(
             findRank(
-                [nearPosition, farPosition],
+                [[nearPosition], [farPosition]],
                 expectedPosition,
                 maxDistanceMeters,
             ),
@@ -39,7 +39,7 @@ describe('findRank', () => {
     it('ranks the searched place further down', () => {
         expect(
             findRank(
-                [farPosition, nearPosition],
+                [[farPosition], [nearPosition]],
                 expectedPosition,
                 maxDistanceMeters,
             ),
@@ -48,17 +48,27 @@ describe('findRank', () => {
 
     it('gives null without the searched place', () => {
         expect(
-            findRank([farPosition], expectedPosition, maxDistanceMeters),
+            findRank([[farPosition]], expectedPosition, maxDistanceMeters),
         ).toBe(null);
     });
 
     it('takes a result within the given distance as the searched place', () => {
-        expect(findRank([farPosition], expectedPosition, 30)).toBe(1);
+        expect(findRank([[farPosition]], expectedPosition, 30)).toBe(1);
+    });
+
+    it('takes a result with any of its positions near as the searched place', () => {
+        expect(
+            findRank(
+                [[farPosition, nearPosition]],
+                expectedPosition,
+                maxDistanceMeters,
+            ),
+        ).toBe(1);
     });
 });
 
-const createPlace = (position: Utils.LngLat) => {
-    return { id: 'id', label: 'label', position };
+const createPlace = (id: string, position: Utils.LngLat) => {
+    return { id, label: 'label', position };
 };
 
 const searchCase = { text: 'text', expectedPosition };
@@ -72,19 +82,54 @@ const createRawResultReader = (rawGroups: RawGroup[]): RawResultReader => {
     };
 };
 
-it('ranks the places and the raw results of a search case apart', () => {
-    const placeSearchResult = {
-        places: [createPlace(nearPosition)],
-        rawResponse: { features: [farPosition, nearPosition] },
-    };
-    expect(
-        rankSearchCaseResult(
-            searchCase,
-            placeSearchResult,
-            createRawResultReader([]),
-            maxDistanceMeters,
-        ),
-    ).toEqual({ rank: 1, rawRank: 2 });
+describe('rankSearchCaseResult', () => {
+    it('ranks the places and the raw results apart', () => {
+        const placeSearchResult = {
+            places: [createPlace('near', nearPosition)],
+            rawResponse: { features: [farPosition, nearPosition] },
+        };
+        expect(
+            rankSearchCaseResult(
+                searchCase,
+                placeSearchResult,
+                createRawResultReader([
+                    { raws: [nearPosition], placeId: 'near' },
+                ]),
+                maxDistanceMeters,
+            ),
+        ).toEqual({ rank: 1, rawRank: 2 });
+    });
+
+    it('finds a place by any of the raw results it merges', () => {
+        const raws = [farPosition, nearPosition];
+        const placeSearchResult = {
+            places: [createPlace('merged', farPosition)],
+            rawResponse: { features: raws },
+        };
+        expect(
+            rankSearchCaseResult(
+                searchCase,
+                placeSearchResult,
+                createRawResultReader([{ raws, placeId: 'merged' }]),
+                maxDistanceMeters,
+            ).rank,
+        ).toBe(1);
+    });
+
+    it('fails on a place without raw results', () => {
+        const placeSearchResult = {
+            places: [createPlace('alone', nearPosition)],
+            rawResponse: { features: [] },
+        };
+        expect(() => {
+            return rankSearchCaseResult(
+                searchCase,
+                placeSearchResult,
+                createRawResultReader([]),
+                maxDistanceMeters,
+            );
+        }).toThrow();
+    });
 });
 
 it('counts the search cases found in each top, and at all', () => {

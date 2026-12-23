@@ -56,7 +56,8 @@ A script that measures how often the geocoders find the searched place, in [./sc
 
 ### Results
 
-For each geocoder, the share of search cases with a result within the max distance of the searched place:
+For each geocoder, the share of search cases with a result within the max distance of the searched place. A place
+counts when any of the results it was made of is.
 
 | Column        | Where the searched place is                                         |
 | ------------- | ------------------------------------------------------------------- |
