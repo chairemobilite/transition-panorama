@@ -64,7 +64,6 @@ counts when any of the results it was made of is.
 | `top <n>`     | Among the first n places, for each count of `--top`                 |
 | `found`       | Among all the places                                                |
 | `raw top <n>` | Among the first n results as the service gave them, before grouping |
-| `raw found`   | Among all the results as the service gave them, before grouping     |
 
 ### Search cases
 

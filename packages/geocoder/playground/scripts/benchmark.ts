@@ -183,25 +183,19 @@ const printScores = (
     allScores: { name: string; scores: GeocoderScores }[],
     topCounts: number[],
 ) => {
-    const formatColumns = (score: Score, prefix: string) => {
-        return {
-            ...Object.fromEntries(
-                topCounts.map((topCount, index) => {
-                    return [
-                        `${prefix}top ${topCount}`,
-                        formatShare(
-                            // Never missing, only for the types
-                            score.foundInTopCounts.at(index) ?? 0,
-                            score.searchCaseCount,
-                        ),
-                    ];
-                }),
-            ),
-            [`${prefix}found`]: formatShare(
-                score.foundCount,
-                score.searchCaseCount,
-            ),
-        };
+    const formatTopColumns = (score: Score, prefix: string) => {
+        return Object.fromEntries(
+            topCounts.map((topCount, index) => {
+                return [
+                    `${prefix}top ${topCount}`,
+                    formatShare(
+                        // Never missing, only for the types
+                        score.foundInTopCounts.at(index) ?? 0,
+                        score.searchCaseCount,
+                    ),
+                ];
+            }),
+        );
     };
     console.table(
         Object.fromEntries(
@@ -212,8 +206,12 @@ const printScores = (
                     name,
                     {
                         'search cases': score.searchCaseCount,
-                        ...formatColumns(score, ''),
-                        ...formatColumns(rawScore, 'raw '),
+                        ...formatTopColumns(score, ''),
+                        found: formatShare(
+                            score.foundCount,
+                            score.searchCaseCount,
+                        ),
+                        ...formatTopColumns(rawScore, 'raw '),
                     },
                 ];
             }),
