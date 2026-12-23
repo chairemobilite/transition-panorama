@@ -11,7 +11,7 @@ import {
     vi,
 } from 'vitest';
 
-import { PhotonGeocoder } from './photon';
+import { FeatureSchema, PhotonGeocoder } from './photon';
 
 const photonUrl = 'http://photon.test';
 
@@ -352,5 +352,31 @@ describe('errors', () => {
         await expect(geocoder.searchPlaces({ text: 'text' })).rejects.toThrow(
             new Utils.UpstreamError('Unexpected answer'),
         );
+    });
+});
+
+describe('FeatureSchema', () => {
+    const createFeature = (extent?: number[]) => {
+        return {
+            geometry: { coordinates: [1, 2] },
+            properties: {
+                osm_key: 'place',
+                osm_value: 'city',
+                name: 'Name',
+                extent,
+            },
+        };
+    };
+
+    it('reads the extent, north before south', () => {
+        expect(
+            FeatureSchema.parse(createFeature([0, 3, 2, 1])).properties.extent,
+        ).toEqual({ west: 0, south: 1, east: 2, north: 3 });
+    });
+
+    it('reads no extent for a feature without one', () => {
+        expect(
+            FeatureSchema.parse(createFeature()).properties.extent,
+        ).toBeUndefined();
     });
 });

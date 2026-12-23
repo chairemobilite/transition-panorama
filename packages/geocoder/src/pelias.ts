@@ -1,7 +1,11 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
-import { parseFeatures, PointGeometrySchema } from './features';
+import {
+    GeoJsonBboxSchema,
+    parseFeatures,
+    PointGeometrySchema,
+} from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -18,12 +22,13 @@ import {
     type SamePlaceRule,
 } from './place-groups';
 
-// Pelias' answers, with only the fields we use
+// A partial schema of Pelias' answers
 // https://github.com/pelias/documentation/blob/master/autocomplete.md
 // https://github.com/pelias/documentation/blob/master/place.md
 
 export const FeatureSchema = z.object({
     geometry: PointGeometrySchema,
+    bbox: GeoJsonBboxSchema.optional(),
     properties: z.object({
         gid: z.string(),
         label: z.string(),

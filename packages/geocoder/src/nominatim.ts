@@ -1,7 +1,11 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
-import { parseFeatures, PointGeometrySchema } from './features';
+import {
+    GeoJsonBboxSchema,
+    parseFeatures,
+    PointGeometrySchema,
+} from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -18,13 +22,14 @@ import {
     type SamePlaceRule,
 } from './place-groups';
 
-// Nominatim's answers, with only the fields we use
+// A partial schema of Nominatim's answers
 // https://nominatim.org/release-docs/latest/api/Search/
 // https://nominatim.org/release-docs/latest/api/Lookup/
 // https://nominatim.org/release-docs/latest/api/Output/
 
 export const FeatureSchema = z.object({
     geometry: PointGeometrySchema,
+    bbox: GeoJsonBboxSchema.optional(),
     properties: z
         .object({
             osm_type: z.string().optional(),

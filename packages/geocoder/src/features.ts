@@ -11,6 +11,26 @@ export const PointGeometrySchema = z.object({
     coordinates: z.tuple([z.number(), z.number()]),
 });
 
+export interface Bbox {
+    west: number;
+    south: number;
+    east: number;
+    north: number;
+}
+
+export const BboxTupleSchema = z.tuple([
+    z.number(),
+    z.number(),
+    z.number(),
+    z.number(),
+]);
+
+// A GeoJSON feature's box, as [west, south, east, north]
+export const GeoJsonBboxSchema = BboxTupleSchema.transform((bbox): Bbox => {
+    const [west, south, east, north] = bbox;
+    return { west, south, east, north };
+});
+
 // Skips the features that don't fit the schema, not the whole answer.
 // Services like Photon and Nominatim don't say which fields are always there,
 // so one unexpected feature shouldn't lose the others.

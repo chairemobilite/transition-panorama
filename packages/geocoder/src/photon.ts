@@ -1,7 +1,12 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
-import { parseFeatures, PointGeometrySchema } from './features';
+import {
+    type Bbox,
+    BboxTupleSchema,
+    parseFeatures,
+    PointGeometrySchema,
+} from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -18,14 +23,19 @@ import {
     type SamePlaceRule,
 } from './place-groups';
 
-// Photon's answers, with only the fields we use
+// A box, in Photon's order
+const ExtentSchema = BboxTupleSchema.transform((extent): Bbox => {
+    const [west, north, east, south] = extent;
+    return { west, south, east, north };
+});
+
+// A partial schema of Photon's answers
 // https://github.com/komoot/photon#search-and-geocoding-api
 
 export const FeatureSchema = z.object({
     geometry: PointGeometrySchema,
     properties: z
         .object({
-            // Only the features we use
             osm_type: z.string().optional(),
             osm_id: z.number().optional(),
             osm_key: z.string(),
@@ -36,6 +46,7 @@ export const FeatureSchema = z.object({
             city: z.string().optional(),
             state: z.string().optional(),
             country: z.string().optional(),
+            extent: ExtentSchema.optional(),
         })
         .transform((properties, context) => {
             const { osm_type, osm_id, name } = properties;
