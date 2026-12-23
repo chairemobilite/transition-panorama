@@ -1,7 +1,7 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
-import { parseFeatures } from './features';
+import { parseFeatures, PointGeometrySchema } from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -22,9 +22,7 @@ import {
 // https://github.com/komoot/photon#search-and-geocoding-api
 
 export const FeatureSchema = z.object({
-    geometry: z.object({
-        coordinates: z.tuple([z.number(), z.number()]),
-    }),
+    geometry: PointGeometrySchema,
     properties: z
         .object({
             // Only the features we use

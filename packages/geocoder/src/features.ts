@@ -2,7 +2,14 @@ import * as Utils from 'utils';
 import { z } from 'zod';
 
 // The services answer in GeoJSON
-const FeatureCollectionSchema = z.object({ features: z.array(z.unknown()) });
+export const FeatureCollectionSchema = z.object({
+    features: z.array(z.unknown()),
+});
+
+// A GeoJSON point, as [lng, lat]
+export const PointGeometrySchema = z.object({
+    coordinates: z.tuple([z.number(), z.number()]),
+});
 
 // Skips the features that don't fit the schema, not the whole answer.
 // Services like Photon and Nominatim don't say which fields are always there,

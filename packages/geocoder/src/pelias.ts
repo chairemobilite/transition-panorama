@@ -1,7 +1,7 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
-import { parseFeatures } from './features';
+import { parseFeatures, PointGeometrySchema } from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -23,9 +23,7 @@ import {
 // https://github.com/pelias/documentation/blob/master/place.md
 
 export const FeatureSchema = z.object({
-    geometry: z.object({
-        coordinates: z.tuple([z.number(), z.number()]),
-    }),
+    geometry: PointGeometrySchema,
     properties: z.object({
         gid: z.string(),
         label: z.string(),

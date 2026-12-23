@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { GeocoderProviderName, Place } from '../../src';
+import { FeatureCollectionSchema } from '../../src/features';
 import * as Nominatim from '../../src/nominatim';
 import * as Pelias from '../../src/pelias';
 import * as Photon from '../../src/photon';
@@ -14,9 +15,6 @@ export interface RawGroup {
     // none
     placeId: string | null;
 }
-
-// Pelias, Photon and Nominatim all answer in GeoJSON
-const FeatureCollectionSchema = z.object({ features: z.array(z.unknown()) });
 
 const createRawGroupFinder = <Feature>(
     featureSchema: z.ZodType<Feature>,

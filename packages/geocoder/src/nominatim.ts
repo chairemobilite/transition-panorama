@@ -1,7 +1,7 @@
 import * as Utils from 'utils';
 import { z } from 'zod';
 
-import { parseFeatures } from './features';
+import { parseFeatures, PointGeometrySchema } from './features';
 import type {
     Geocoder,
     GeocoderOptions,
@@ -24,9 +24,7 @@ import {
 // https://nominatim.org/release-docs/latest/api/Output/
 
 export const FeatureSchema = z.object({
-    geometry: z.object({
-        coordinates: z.tuple([z.number(), z.number()]),
-    }),
+    geometry: PointGeometrySchema,
     properties: z
         .object({
             osm_type: z.string().optional(),
