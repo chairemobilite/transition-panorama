@@ -2,7 +2,7 @@ import { distance } from '@turf/turf';
 import type * as Utils from 'utils';
 
 import type { PlaceSearchResult } from './place-search-result';
-import { readRawPositions } from './raw-positions';
+import { type RawResultReader, readRaws } from './raw-results';
 import type { SearchCase } from './search-case';
 
 export interface SearchCaseRanks {
@@ -57,16 +57,22 @@ export const findRank = (
 };
 
 /**
+ * @param rawResultReader Reads the raw answer of the geocoder that made the
+ * places
  * @param maxDistanceMeters How far a result can be from the expected position
  * and still be the searched place
  */
 export const rankSearchCaseResult = (
     searchCase: SearchCase,
     placeSearchResult: PlaceSearchResult,
+    rawResultReader: RawResultReader,
     maxDistanceMeters: number,
 ): SearchCaseRanks => {
     const { places, rawResponse } = placeSearchResult;
     const placePositions = places.map((place) => place.position);
+    const rawPositions = readRaws(rawResponse).map(
+        rawResultReader.readRawPosition,
+    );
     return {
         rank: findRank(
             placePositions,
@@ -74,7 +80,7 @@ export const rankSearchCaseResult = (
             maxDistanceMeters,
         ),
         rawRank: findRank(
-            readRawPositions(rawResponse),
+            rawPositions,
             searchCase.expectedPosition,
             maxDistanceMeters,
         ),

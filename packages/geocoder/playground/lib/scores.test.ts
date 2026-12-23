@@ -1,7 +1,8 @@
 import { destination } from '@turf/turf';
-import type * as Utils from 'utils';
+import * as Utils from 'utils';
 import { describe, expect, it } from 'vitest';
 
+import type { RawGroup, RawResultReader } from './raw-results';
 import { findRank, rankSearchCaseResult, summarizeRanks } from './scores';
 
 const maxDistanceMeters = 10;
@@ -56,29 +57,33 @@ describe('findRank', () => {
     });
 });
 
-// A GeoJSON answer with a result at each position, in their order
-const createRawResponse = (positions: Utils.LngLat[]) => {
-    return {
-        features: positions.map((position) => {
-            return {
-                geometry: { coordinates: [position.lng, position.lat] },
-            };
-        }),
-    };
-};
-
 const createPlace = (position: Utils.LngLat) => {
     return { id: 'id', label: 'label', position };
 };
 
+const searchCase = { text: 'text', expectedPosition };
+
+// Reads raw results that are only positions, with the places made of the given
+// groups
+const createRawResultReader = (rawGroups: RawGroup[]): RawResultReader => {
+    return {
+        findRawGroups: () => rawGroups,
+        readRawPosition: (raw) => Utils.LngLatSchema.parse(raw),
+    };
+};
+
 it('ranks the places and the raw results of a search case apart', () => {
-    const searchCase = { text: 'text', expectedPosition };
     const placeSearchResult = {
         places: [createPlace(nearPosition)],
-        rawResponse: createRawResponse([farPosition, nearPosition]),
+        rawResponse: { features: [farPosition, nearPosition] },
     };
     expect(
-        rankSearchCaseResult(searchCase, placeSearchResult, maxDistanceMeters),
+        rankSearchCaseResult(
+            searchCase,
+            placeSearchResult,
+            createRawResultReader([]),
+            maxDistanceMeters,
+        ),
     ).toEqual({ rank: 1, rawRank: 2 });
 });
 

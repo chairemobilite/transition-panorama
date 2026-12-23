@@ -7,6 +7,7 @@ import { createGeocoder, type Geocoder, type GeocoderOptions } from '../../src';
 import { type Config, readConfig } from '../config';
 import { createProxy, createProxyPath } from '../geocoder-proxy';
 import { runPlaceSearch } from '../lib/place-search-result';
+import { type RawResultReader, rawResultReaders } from '../lib/raw-results';
 import {
     rankSearchCaseResult,
     type Score,
@@ -132,6 +133,7 @@ const scoreGeocoder = async (
     createGeocoderWith: (options: GeocoderOptions) => Geocoder,
     searchCases: SearchCase[],
     searchOptions: SearchOptions,
+    rawResultReader: RawResultReader,
     maxDistanceMeters: number,
     topCounts: number[],
 ): Promise<GeocoderScores> => {
@@ -147,6 +149,7 @@ const scoreGeocoder = async (
         const { rank, rawRank } = rankSearchCaseResult(
             searchCase,
             result,
+            rawResultReader,
             maxDistanceMeters,
         );
         ranks.push(rank);
@@ -246,6 +249,7 @@ const main = async () => {
                     },
                     searchCases,
                     searchOptions,
+                    rawResultReaders[geocoderConfig.provider],
                     maxDistanceMeters,
                     topCounts,
                 );

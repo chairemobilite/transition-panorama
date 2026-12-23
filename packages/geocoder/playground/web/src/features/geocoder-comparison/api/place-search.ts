@@ -5,7 +5,7 @@ import { createGeocoder, type PlaceSearch } from '../../../../../../src';
 import { runPlaceSearch } from '../../../../../lib/place-search-result';
 import {
     matchPlaces,
-    rawGroupFinders,
+    rawResultReaders,
     type SearchResults,
 } from '../../../../../lib/raw-results';
 import type { GeocoderConfig } from '../../../config/config';
@@ -21,7 +21,10 @@ const fetchPlaceSearch = async (
             options,
         );
     }, search);
-    const rawGroups = rawGroupFinders[geocoderConfig.providerName](rawResponse);
+    const rawGroups =
+        rawResultReaders[geocoderConfig.providerName].findRawGroups(
+            rawResponse,
+        );
     return matchPlaces(rawGroups, places);
 };
 

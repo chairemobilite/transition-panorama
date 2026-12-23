@@ -1,3 +1,4 @@
+import type * as Utils from 'utils';
 import { z } from 'zod';
 
 import type { GeocoderProviderName, Place } from '../../src';
@@ -59,15 +60,42 @@ const createRawGroupFinder = <Feature>(
     };
 };
 
-// Each geocoder's answer split in the groups of raw results it makes places of
-export const rawGroupFinders = {
-    nominatim: createRawGroupFinder(
+// How to read a geocoder's raw results
+export interface RawResultReader {
+    // Splits the answer in the groups of raw results it makes places of
+    findRawGroups: (response: unknown) => RawGroup[];
+    // Throws on a raw result that doesn't fit the geocoder's schema
+    readRawPosition: (raw: unknown) => Utils.LngLat;
+}
+
+const createRawResultReader = <
+    Feature extends { geometry: { coordinates: [number, number] } },
+>(
+    featureSchema: z.ZodType<Feature>,
+    groupFeatures: PlaceGrouper<Feature>,
+): RawResultReader => {
+    return {
+        findRawGroups: createRawGroupFinder(featureSchema, groupFeatures),
+        readRawPosition: (raw) => {
+            const [lng, lat] = featureSchema.parse(raw).geometry.coordinates;
+            return { lng, lat };
+        },
+    };
+};
+
+export const rawResultReaders = {
+    nominatim: createRawResultReader(
         Nominatim.FeatureSchema,
         Nominatim.groupFeatures,
     ),
-    pelias: createRawGroupFinder(Pelias.FeatureSchema, Pelias.groupFeatures),
-    photon: createRawGroupFinder(Photon.FeatureSchema, Photon.groupFeatures),
-} satisfies Record<GeocoderProviderName, (response: unknown) => RawGroup[]>;
+    pelias: createRawResultReader(Pelias.FeatureSchema, Pelias.groupFeatures),
+    photon: createRawResultReader(Photon.FeatureSchema, Photon.groupFeatures),
+} satisfies Record<GeocoderProviderName, RawResultReader>;
+
+// Each result the service gave, in its order
+export const readRaws = (rawResponse: unknown): unknown[] => {
+    return FeatureCollectionSchema.parse(rawResponse).features;
+};
 
 export interface SearchResult {
     // Null for raw results of which the geocoder returned no place, like the
