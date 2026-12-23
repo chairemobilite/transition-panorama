@@ -25,11 +25,20 @@ const nearPosition = createPositionAt(5);
 
 const farPosition = createPositionAt(20);
 
+// Where a result without a box is
+const createLocation = (position: Utils.LngLat) => {
+    return { position, bbox: undefined };
+};
+
+const nearLocation = createLocation(nearPosition);
+
+const farLocation = createLocation(farPosition);
+
 describe('findRank', () => {
     it('ranks the searched place first', () => {
         expect(
             findRank(
-                [[nearPosition], [farPosition]],
+                [[nearLocation], [farLocation]],
                 expectedPosition,
                 maxDistanceMeters,
             ),
@@ -39,7 +48,7 @@ describe('findRank', () => {
     it('ranks the searched place further down', () => {
         expect(
             findRank(
-                [[farPosition], [nearPosition]],
+                [[farLocation], [nearLocation]],
                 expectedPosition,
                 maxDistanceMeters,
             ),
@@ -48,21 +57,63 @@ describe('findRank', () => {
 
     it('gives null without the searched place', () => {
         expect(
-            findRank([[farPosition]], expectedPosition, maxDistanceMeters),
+            findRank([[farLocation]], expectedPosition, maxDistanceMeters),
         ).toBe(null);
     });
 
     it('takes a result within the given distance as the searched place', () => {
-        expect(findRank([[farPosition]], expectedPosition, 30)).toBe(1);
+        expect(findRank([[farLocation]], expectedPosition, 30)).toBe(1);
     });
 
-    it('takes a result with any of its positions near as the searched place', () => {
+    it('takes a result with any of its locations near as the searched place', () => {
         expect(
             findRank(
-                [[farPosition, nearPosition]],
+                [[farLocation, nearLocation]],
                 expectedPosition,
                 maxDistanceMeters,
             ),
+        ).toBe(1);
+    });
+
+    it('takes a result whose box holds the expected position, however far its point', () => {
+        const location = {
+            position: { lng: 1, lat: 1 },
+            bbox: { west: -1, south: -1, east: 2, north: 2 },
+        };
+        expect(
+            findRank([[location]], expectedPosition, maxDistanceMeters),
+        ).toBe(1);
+    });
+
+    it('takes a result whose box is within the given distance', () => {
+        const location = {
+            position: { lng: 0, lat: 1 },
+            bbox: { west: -1, south: nearPosition.lat, east: 1, north: 1 },
+        };
+        expect(
+            findRank([[location]], expectedPosition, maxDistanceMeters),
+        ).toBe(1);
+    });
+
+    // Just documenting the current behaviour.
+    // Not sure what should happen in this case. Probably can't happen.
+    it('leaves out a result whose box is farther than the given distance, however near its point', () => {
+        const location = {
+            position: nearPosition,
+            bbox: { west: -1, south: farPosition.lat, east: 1, north: 1 },
+        };
+        expect(
+            findRank([[location]], expectedPosition, maxDistanceMeters),
+        ).toBe(null);
+    });
+
+    it('takes a box across the antimeridian', () => {
+        const location = {
+            position: { lng: 180, lat: 0 },
+            bbox: { west: 179, south: -1, east: -179, north: 1 },
+        };
+        expect(
+            findRank([[location]], { lng: -179.5, lat: 0 }, maxDistanceMeters),
         ).toBe(1);
     });
 });
@@ -78,7 +129,9 @@ const searchCase = { text: 'text', expectedPosition };
 const createRawResultReader = (rawGroups: RawGroup[]): RawResultReader => {
     return {
         findRawGroups: () => rawGroups,
-        readRawPosition: (raw) => Utils.LngLatSchema.parse(raw),
+        readRawLocation: (raw) => {
+            return { position: Utils.LngLatSchema.parse(raw), bbox: undefined };
+        },
     };
 };
 

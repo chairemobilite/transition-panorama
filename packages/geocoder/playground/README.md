@@ -49,15 +49,16 @@ A script that measures how often the geocoders find the searched place, in [./sc
 
 | Option                    | Default | Meaning                                                                                          |
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `--max-distance <meters>` | `100`   | How far a place can be from where the searched place really is, and still be it                  |
+| `--max-distance <meters>` | `100`   | How far a result can be from where the searched place really is, and still be it                 |
 | `--top <counts>`          | `1,4`   | Scores the searches whose place is among the first n results, for each n, like `1,4,10`          |
 | `--with-language`         | Off     | Searches with the `language` column, to compare with the searches without it                     |
 | `--with-focus`            | Off     | Searches with the `focus_lat` and `focus_lng` columns, to compare with the searches without them |
 
 ### Results
 
-For each geocoder, the share of search cases with a result within the max distance of the searched place. A place
-counts when any of the results it was made of is.
+For each geocoder, the share of search cases with a result within the max distance of the searched place, measured from
+the result's box when it has one, like a city, or else from its point. A place counts when any of the results it was
+made of is.
 
 | Column        | Where the searched place is                                         |
 | ------------- | ------------------------------------------------------------------- |

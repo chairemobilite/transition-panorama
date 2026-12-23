@@ -1,8 +1,14 @@
 import { distance } from '@turf/turf';
 import type * as Utils from 'utils';
 
+import type { Bbox } from '../../src/features';
+
 import type { PlaceSearchResult } from './place-search-result';
-import { type RawResultReader, readRaws } from './raw-results';
+import {
+    type RawLocation,
+    type RawResultReader,
+    readRaws,
+} from './raw-results';
 import type { SearchCase } from './search-case';
 
 export interface SearchCaseRanks {
@@ -22,36 +28,68 @@ export interface Score {
     foundCount: number;
 }
 
-const isNearExpectedPosition = (
+const measureMeters = (from: Utils.LngLat, to: Utils.LngLat) => {
+    return distance([from.lng, from.lat], [to.lng, to.lat], {
+        units: 'meters',
+    });
+};
+
+const isBetweenWestAndEast = (lng: number, west: number, east: number) => {
+    // A box across the antimeridian, like Fiji's, has a west greater than its
+    // east: its longitudes are those from the west to 180, and from -180 to
+    // the east
+    return west <= east
+        ? lng >= west && lng <= east
+        : lng >= west || lng <= east;
+};
+
+// The point of the box nearest to the position, the position itself when the
+// box holds it
+const findNearestPosition = (
     position: Utils.LngLat,
+    bbox: Bbox,
+): Utils.LngLat => {
+    const lat = Math.min(Math.max(position.lat, bbox.south), bbox.north);
+    if (isBetweenWestAndEast(position.lng, bbox.west, bbox.east)) {
+        return { lng: position.lng, lat };
+    }
+    const west = { lng: bbox.west, lat };
+    const east = { lng: bbox.east, lat };
+    return measureMeters(position, west) <= measureMeters(position, east)
+        ? west
+        : east;
+};
+
+const isAtExpectedPosition = (
+    location: RawLocation,
     expectedPosition: Utils.LngLat,
     maxDistanceMeters: number,
 ) => {
-    const distanceMeters = distance(
-        [position.lng, position.lat],
-        [expectedPosition.lng, expectedPosition.lat],
-        { units: 'meters' },
+    const nearestPosition = location.bbox
+        ? findNearestPosition(expectedPosition, location.bbox)
+        : location.position;
+    return (
+        measureMeters(nearestPosition, expectedPosition) <= maxDistanceMeters
     );
-    return distanceMeters <= maxDistanceMeters;
 };
 
 /**
  * The rank of the searched place among the results, from 1, or null when none
- * is near the expected position
- * @param positionsByResult Each result's positions: it is the searched place
- * when any of them is near the expected position
- * @param maxDistanceMeters How far a result can be from the expected position
- * and still be the searched place
+ * is at the expected position
+ * @param locationsByResult Each result's locations: it is the searched place
+ * when any of them is at the expected position
+ * @param maxDistanceMeters How far a location, or its box when it has one, can
+ * be from the expected position and still be the searched place
  */
 export const findRank = (
-    positionsByResult: Utils.LngLat[][],
+    locationsByResult: RawLocation[][],
     expectedPosition: Utils.LngLat,
     maxDistanceMeters: number,
 ): number | null => {
-    const index = positionsByResult.findIndex((positions) => {
-        return positions.some((position) => {
-            return isNearExpectedPosition(
-                position,
+    const index = locationsByResult.findIndex((locations) => {
+        return locations.some((location) => {
+            return isAtExpectedPosition(
+                location,
                 expectedPosition,
                 maxDistanceMeters,
             );
@@ -63,8 +101,8 @@ export const findRank = (
 /**
  * @param rawResultReader Reads the raw answer of the geocoder that made the
  * places
- * @param maxDistanceMeters How far a result can be from the expected position
- * and still be the searched place
+ * @param maxDistanceMeters How far a location, or its box when it has one, can
+ * be from the expected position and still be the searched place
  */
 export const rankSearchCaseResult = (
     searchCase: SearchCase,
@@ -73,10 +111,11 @@ export const rankSearchCaseResult = (
     maxDistanceMeters: number,
 ): SearchCaseRanks => {
     const { places, rawResponse } = placeSearchResult;
-    const { findRawGroups, readRawPosition } = rawResultReader;
+    const { findRawGroups, readRawLocation } = rawResultReader;
     const rawGroups = findRawGroups(rawResponse);
-    // A place is near when any of the raw results it merges is
-    const placePositions = places.map((place) => {
+    // A place is at the expected position when any of the raw results it
+    // merges is
+    const placeLocations = places.map((place) => {
         const rawGroup = rawGroups.find((group) => {
             return group.placeId === place.id;
         });
@@ -84,19 +123,19 @@ export const rankSearchCaseResult = (
         if (!rawGroup) {
             throw new Error(`The place ${place.id} has no raw results`);
         }
-        return rawGroup.raws.map(readRawPosition);
+        return rawGroup.raws.map(readRawLocation);
     });
-    const rawPositions = readRaws(rawResponse).map((raw) => {
-        return [readRawPosition(raw)];
+    const rawLocations = readRaws(rawResponse).map((raw) => {
+        return [readRawLocation(raw)];
     });
     return {
         rank: findRank(
-            placePositions,
+            placeLocations,
             searchCase.expectedPosition,
             maxDistanceMeters,
         ),
         rawRank: findRank(
-            rawPositions,
+            rawLocations,
             searchCase.expectedPosition,
             maxDistanceMeters,
         ),

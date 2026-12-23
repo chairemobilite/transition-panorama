@@ -2,7 +2,7 @@ import type * as Utils from 'utils';
 import { z } from 'zod';
 
 import type { GeocoderProviderName, Place } from '../../src';
-import { FeatureCollectionSchema } from '../../src/features';
+import { type Bbox, FeatureCollectionSchema } from '../../src/features';
 import * as Nominatim from '../../src/nominatim';
 import * as Pelias from '../../src/pelias';
 import * as Photon from '../../src/photon';
@@ -60,12 +60,18 @@ const createRawGroupFinder = <Feature>(
     };
 };
 
+// Where a raw result is
+export interface RawLocation {
+    position: Utils.LngLat;
+    bbox: Bbox | undefined;
+}
+
 // How to read a geocoder's raw results
 export interface RawResultReader {
     // Splits the answer in the groups of raw results it makes places of
     findRawGroups: (response: unknown) => RawGroup[];
     // Throws on a raw result that doesn't fit the geocoder's schema
-    readRawPosition: (raw: unknown) => Utils.LngLat;
+    readRawLocation: (raw: unknown) => RawLocation;
 }
 
 const createRawResultReader = <
@@ -73,12 +79,14 @@ const createRawResultReader = <
 >(
     featureSchema: z.ZodType<Feature>,
     groupFeatures: PlaceGrouper<Feature>,
+    findBbox: (feature: Feature) => Bbox | undefined,
 ): RawResultReader => {
     return {
         findRawGroups: createRawGroupFinder(featureSchema, groupFeatures),
-        readRawPosition: (raw) => {
-            const [lng, lat] = featureSchema.parse(raw).geometry.coordinates;
-            return { lng, lat };
+        readRawLocation: (raw) => {
+            const feature = featureSchema.parse(raw);
+            const [lng, lat] = feature.geometry.coordinates;
+            return { position: { lng, lat }, bbox: findBbox(feature) };
         },
     };
 };
@@ -87,9 +95,18 @@ export const rawResultReaders = {
     nominatim: createRawResultReader(
         Nominatim.FeatureSchema,
         Nominatim.groupFeatures,
+        (feature) => feature.bbox,
     ),
-    pelias: createRawResultReader(Pelias.FeatureSchema, Pelias.groupFeatures),
-    photon: createRawResultReader(Photon.FeatureSchema, Photon.groupFeatures),
+    pelias: createRawResultReader(
+        Pelias.FeatureSchema,
+        Pelias.groupFeatures,
+        (feature) => feature.bbox,
+    ),
+    photon: createRawResultReader(
+        Photon.FeatureSchema,
+        Photon.groupFeatures,
+        (feature) => feature.properties.extent,
+    ),
 } satisfies Record<GeocoderProviderName, RawResultReader>;
 
 // Each result the service gave, in its order
