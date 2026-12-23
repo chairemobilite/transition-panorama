@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { useDebounce } from 'use-debounce';
 import type * as Utils from 'utils';
 
+import type { SearchResult } from '../../../../../lib/raw-results';
 import type { GeocoderConfig } from '../../../config/config';
 import { usePlaceSearchQuery } from '../api/place-search';
-import type { SearchResult } from '../utils/raw-results';
 
 import SearchResultItem from './search-result-item';
 

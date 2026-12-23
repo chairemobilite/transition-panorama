@@ -3,12 +3,12 @@ import type * as Utils from 'utils';
 
 import { createGeocoder, type PlaceSearch } from '../../../../../../src';
 import { runPlaceSearch } from '../../../../../lib/place-search-result';
-import type { GeocoderConfig } from '../../../config/config';
 import {
     matchPlaces,
     rawGroupFinders,
     type SearchResults,
-} from '../utils/raw-results';
+} from '../../../../../lib/raw-results';
+import type { GeocoderConfig } from '../../../config/config';
 
 const fetchPlaceSearch = async (
     geocoderConfig: GeocoderConfig,

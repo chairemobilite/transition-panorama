@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import * as Utils from 'utils';
 
+import type { SearchResult } from '../../../../../lib/raw-results';
 import { config } from '../../../config/config';
 import { getGeocoderColor } from '../utils/geocoder-colors';
-import type { SearchResult } from '../utils/raw-results';
 
 import FocusField from './focus-field';
 import FocusMarker from './focus-marker';

@@ -1,4 +1,4 @@
-import type { SearchResult } from '../utils/raw-results';
+import type { SearchResult } from '../../../../../lib/raw-results';
 
 import ResultMarker from './result-marker';
 

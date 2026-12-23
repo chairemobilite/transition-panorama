@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
+import type { SearchResult } from '../../../../../lib/raw-results';
 import type { GeocoderConfig } from '../../../config/config';
 import { usePlaceLookupQuery } from '../api/place-lookup';
-import type { SearchResult } from '../utils/raw-results';
 
 import LookupResult from './lookup-result';
 
